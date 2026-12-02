@@ -843,7 +843,7 @@
             <span>メニュー</span>
           </button>
           <div>
-            <h1 id="pageTitle">照合ダッシュボード</h1><span class="text-[10px] text-slate-400">v2026.11.13-3</span>
+            <h1 id="pageTitle">照合ダッシュボード</h1><span class="text-[10px] text-slate-400">v2026.12.02-1</span>
             <p id="pageSubTitle" class="subtitle">介護ソフトデータと現場入力実績の1円・1単位差分判定</p>
           </div>
         </div>
@@ -1156,6 +1156,7 @@
                 <label class="flex items-center gap-2 mt-2 cursor-pointer text-xs bg-white p-2 rounded border border-slate-200">
                   <input type="checkbox" id="chkSelfTv" onchange="updateLiveUserRecordSummary()"> 利用する (80円 × 利用日数 ※外泊・入院除く)
                 </label>
+                <div class="text-xs mt-1">回数: <input type="number" id="selfTvDays" class="form-control" style="width:90px;display:inline-block" min="0" placeholder="利用日数" oninput="updateLiveUserRecordSummary()"> 空欄=利用日数</div>
               </div>
             </div>
             <div class="form-row mt-3">
@@ -1164,12 +1165,15 @@
                 <label class="flex items-center gap-2 mt-2 cursor-pointer text-xs bg-white p-2 rounded border border-slate-200">
                   <input type="checkbox" id="chkSelfFridge" onchange="updateLiveUserRecordSummary()"> 利用する (50円 × 利用日数 ※外泊・入院除く)
                 </label>
+                <div class="text-xs mt-1">回数: <input type="number" id="selfFridgeDays" class="form-control" style="width:90px;display:inline-block" min="0" placeholder="利用日数" oninput="updateLiveUserRecordSummary()"> 空欄=利用日数</div>
               </div>
               <div class="form-group selfpay-kusunoki-item">
                 <label>電気寝具利用 (30円/日):</label>
                 <label class="flex items-center gap-2 mt-2 cursor-pointer text-xs bg-white p-2 rounded border border-slate-200">
                   <input type="checkbox" id="chkSelfBedding" onchange="updateLiveUserRecordSummary()"> 利用する (30円 × 利用日数 ※外泊・入院除く)
                 </label>
+                <div class="text-xs mt-1">回数: <input type="number" id="selfBeddingDays" class="form-control" style="width:90px;display:inline-block" min="0" placeholder="利用日数" oninput="updateLiveUserRecordSummary()"> 空欄=利用日数</div>
+                <script>function numOrNull(id){const v=document.getElementById(id)?.value;return (v===''||v==null)?null:Number(v);}</script>
               </div>
               <div class="form-group selfpay-hair-item">
                 <label>理美容代【散髪】 (2,500円/回):</label>
@@ -3844,9 +3848,11 @@
             selfPayAmt += Number(rec.rentalCost || rec.dailyGoodsCost || 0); // 自費レンタル代（くすの木）
             if (rec.useSnack) selfPayAmt += mealCounts.ln * 86;
             // テレビ、冷蔵庫、電気寝具は「利用日数」に対して請求（外泊・入院は除外）
-            if (rec.useTv) selfPayAmt += actualUseDays * 80;
-            if (rec.useFridge) selfPayAmt += actualUseDays * 50;
-            if (rec.useBedding) selfPayAmt += actualUseDays * 30;
+            // 回数(tvDays等)が入っていればそれを、空なら利用日数を使う
+            const qty = (v) => (v == null || v === '') ? actualUseDays : Number(v);
+            if (rec.useTv) selfPayAmt += qty(rec.tvDays) * 80;
+            if (rec.useFridge) selfPayAmt += qty(rec.fridgeDays) * 50;
+            if (rec.useBedding) selfPayAmt += qty(rec.beddingDays) * 30;
             if (rec.useHaircut) selfPayAmt += 2500;
             if (rec.useHairColor) selfPayAmt += 1000;
             if (rec.bathCount > 10) selfPayAmt += (rec.bathCount - 10) * 500;
@@ -22946,6 +22952,7 @@
       if (document.getElementById('chkSelfTv')) document.getElementById('chkSelfTv').checked = !!existingRec.useTv;
       if (document.getElementById('chkSelfFridge')) document.getElementById('chkSelfFridge').checked = !!existingRec.useFridge;
       if (document.getElementById('chkSelfBedding')) document.getElementById('chkSelfBedding').checked = !!existingRec.useBedding;
+      [['selfTvDays','tvDays'],['selfFridgeDays','fridgeDays'],['selfBeddingDays','beddingDays']].forEach(([id,k]) => { const el = document.getElementById(id); if (el) el.value = (existingRec[k] == null ? '' : existingRec[k]); });
       if (document.getElementById('chkSelfHaircut')) document.getElementById('chkSelfHaircut').checked = !!existingRec.useHaircut;
       if (document.getElementById('chkSelfHairColor')) document.getElementById('chkSelfHairColor').checked = !!existingRec.useHairColor;
       if (document.getElementById('chkSelfInitialFee')) document.getElementById('chkSelfInitialFee').checked = !!existingRec.useInitialFee;
@@ -23504,6 +23511,7 @@
         useTv: !!document.getElementById('chkSelfTv')?.checked,
         useFridge: !!document.getElementById('chkSelfFridge')?.checked,
         useBedding: !!document.getElementById('chkSelfBedding')?.checked,
+        tvDays: numOrNull('selfTvDays'), fridgeDays: numOrNull('selfFridgeDays'), beddingDays: numOrNull('selfBeddingDays'),
         useHaircut: !!document.getElementById('chkSelfHaircut')?.checked,
         useHairColor: !!document.getElementById('chkSelfHairColor')?.checked,
         shortCustomSelfPayCost: Number(document.getElementById('shortCustomSelfPayCost')?.value || 0),
@@ -24185,11 +24193,14 @@
         const useSnack = !!document.getElementById('chkSelfSnack')?.checked;
         const snackTotal = useSnack ? (lnCount * 86) : 0;
         const useTv = !!document.getElementById('chkSelfTv')?.checked;
-        const tvTotal = useTv ? (useDays * 80) : 0;
+        const tvQty = numOrNull('selfTvDays') ?? useDays;
+        const tvTotal = useTv ? (tvQty * 80) : 0;
         const useFridge = !!document.getElementById('chkSelfFridge')?.checked;
-        const fridgeTotal = useFridge ? (useDays * 50) : 0;
+        const fridgeQty = numOrNull('selfFridgeDays') ?? useDays;
+        const fridgeTotal = useFridge ? (fridgeQty * 50) : 0;
         const useBedding = !!document.getElementById('chkSelfBedding')?.checked;
-        const beddingTotal = useBedding ? (useDays * 30) : 0;
+        const beddingQty = numOrNull('selfBeddingDays') ?? useDays;
+        const beddingTotal = useBedding ? (beddingQty * 30) : 0;
         const useHaircut = !!document.getElementById('chkSelfHaircut')?.checked;
         const haircutTotal = useHaircut ? 2500 : 0;
         const useHairColor = !!document.getElementById('chkSelfHairColor')?.checked;
@@ -24249,9 +24260,9 @@
               ${diaperCost > 0 ? `<tr><td class="border border-slate-300 p-2 font-bold">オムツ代</td><td class="border border-slate-300 p-2 text-center">実費登録額</td><td class="border border-slate-300 p-2 text-right font-semibold">¥${formatNumber(diaperCost)}</td></tr>` : ''}
               ${rentalCost > 0 ? `<tr><td class="border border-slate-300 p-2 font-bold">自費レンタル代</td><td class="border border-slate-300 p-2 text-center">実費登録額</td><td class="border border-slate-300 p-2 text-right font-semibold">¥${formatNumber(rentalCost)}</td></tr>` : ''}
               ${snackTotal > 0 ? `<tr><td class="border border-slate-300 p-2 font-bold">おやつ代</td><td class="border border-slate-300 p-2 text-center">@¥86 × ${lnCount}回 (昼食連動)</td><td class="border border-slate-300 p-2 text-right font-semibold">¥${formatNumber(snackTotal)}</td></tr>` : ''}
-              ${tvTotal > 0 ? `<tr><td class="border border-slate-300 p-2 font-bold">テレビ持込料</td><td class="border border-slate-300 p-2 text-center">@¥80 × ${useDays}日 (利用日数 ※外泊・入院除く)</td><td class="border border-slate-300 p-2 text-right font-semibold">¥${formatNumber(tvTotal)}</td></tr>` : ''}
-              ${fridgeTotal > 0 ? `<tr><td class="border border-slate-300 p-2 font-bold">冷蔵庫持込料</td><td class="border border-slate-300 p-2 text-center">@¥50 × ${useDays}日 (利用日数 ※外泊・入院除く)</td><td class="border border-slate-300 p-2 text-right font-semibold">¥${formatNumber(fridgeTotal)}</td></tr>` : ''}
-              ${beddingTotal > 0 ? `<tr><td class="border border-slate-300 p-2 font-bold">寝具リース代</td><td class="border border-slate-300 p-2 text-center">@¥30 × ${useDays}日 (利用日数 ※外泊・入院除く)</td><td class="border border-slate-300 p-2 text-right font-semibold">¥${formatNumber(beddingTotal)}</td></tr>` : ''}
+              ${tvTotal > 0 ? `<tr><td class="border border-slate-300 p-2 font-bold">テレビ持込料</td><td class="border border-slate-300 p-2 text-center">@¥80 × ${tvQty}${numOrNull('selfTvDays') == null ? '日 (利用日数 ※外泊・入院除く)' : '回'}</td><td class="border border-slate-300 p-2 text-right font-semibold">¥${formatNumber(tvTotal)}</td></tr>` : ''}
+              ${fridgeTotal > 0 ? `<tr><td class="border border-slate-300 p-2 font-bold">冷蔵庫持込料</td><td class="border border-slate-300 p-2 text-center">@¥50 × ${fridgeQty}${numOrNull('selfFridgeDays') == null ? '日 (利用日数 ※外泊・入院除く)' : '回'}</td><td class="border border-slate-300 p-2 text-right font-semibold">¥${formatNumber(fridgeTotal)}</td></tr>` : ''}
+              ${beddingTotal > 0 ? `<tr><td class="border border-slate-300 p-2 font-bold">寝具リース代</td><td class="border border-slate-300 p-2 text-center">@¥30 × ${beddingQty}${numOrNull('selfBeddingDays') == null ? '日 (利用日数 ※外泊・入院除く)' : '回'}</td><td class="border border-slate-300 p-2 text-right font-semibold">¥${formatNumber(beddingTotal)}</td></tr>` : ''}
               ${haircutTotal > 0 ? `<tr><td class="border border-slate-300 p-2 font-bold">理美容 (カット)</td><td class="border border-slate-300 p-2 text-center">定額</td><td class="border border-slate-300 p-2 text-right font-semibold">¥${formatNumber(haircutTotal)}</td></tr>` : ''}
               ${hairColorTotal > 0 ? `<tr><td class="border border-slate-300 p-2 font-bold">理美容 (カラー)</td><td class="border border-slate-300 p-2 text-center">定額</td><td class="border border-slate-300 p-2 text-right font-semibold">¥${formatNumber(hairColorTotal)}</td></tr>` : ''}
               ${bathExtraTotal > 0 ? `<tr><td class="border border-slate-300 p-2 font-bold">規定外入浴料</td><td class="border border-slate-300 p-2 text-center">10回超過分 @¥500 × ${bathCount - 10}回</td><td class="border border-slate-300 p-2 text-right font-semibold">¥${formatNumber(bathExtraTotal)}</td></tr>` : ''}
@@ -24828,6 +24839,7 @@
         useTv: !!document.getElementById('chkSelfTv')?.checked,
         useFridge: !!document.getElementById('chkSelfFridge')?.checked,
         useBedding: !!document.getElementById('chkSelfBedding')?.checked,
+        tvDays: numOrNull('selfTvDays'), fridgeDays: numOrNull('selfFridgeDays'), beddingDays: numOrNull('selfBeddingDays'),
         useHaircut: !!document.getElementById('chkSelfHaircut')?.checked,
         useHairColor: !!document.getElementById('chkSelfHairColor')?.checked,
         shortCustomSelfPayCost: formCustomCost,
@@ -24987,6 +24999,7 @@
         useTv: !!document.getElementById('chkSelfTv')?.checked,
         useFridge: !!document.getElementById('chkSelfFridge')?.checked,
         useBedding: !!document.getElementById('chkSelfBedding')?.checked,
+        tvDays: numOrNull('selfTvDays'), fridgeDays: numOrNull('selfFridgeDays'), beddingDays: numOrNull('selfBeddingDays'),
         useHaircut: !!document.getElementById('chkSelfHaircut')?.checked,
         useHairColor: !!document.getElementById('chkSelfHairColor')?.checked,
         shortCustomSelfPayCost: Number(document.getElementById('shortCustomSelfPayCost')?.value || 0),
