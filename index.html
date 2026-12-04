@@ -843,7 +843,7 @@
             <span>メニュー</span>
           </button>
           <div>
-            <h1 id="pageTitle">照合ダッシュボード</h1><span class="text-[10px] text-slate-400">v2026.12.02-1</span>
+            <h1 id="pageTitle">照合ダッシュボード</h1><span class="text-[10px] text-slate-400">v2026.12.04-1</span>
             <p id="pageSubTitle" class="subtitle">介護ソフトデータと現場入力実績の1円・1単位差分判定</p>
           </div>
         </div>
@@ -1205,6 +1205,14 @@
                   <input type="number" id="shortTvRentalCount" class="form-control font-bold bg-white text-right w-24 h-9 border-amber-300 focus:border-amber-500 font-mono" value="" min="0" placeholder="0" oninput="updateLiveUserRecordSummary()">
                   <span class="text-xs font-bold text-slate-600">回</span>
                   <span id="shortTvRentalCalcText" class="text-xs font-bold text-amber-700 ml-1 font-mono"></span>
+                </div>
+              </div>
+              <div class="form-group selfpay-short-item">
+                <label class="font-bold text-slate-800 text-xs">🔌 電化製品利用 (1回 150円):</label>
+                <div class="flex items-center gap-2 mt-2">
+                  <input type="number" id="shortApplianceCount" class="form-control font-bold bg-white text-right w-24 h-9 border-amber-300 focus:border-amber-500 font-mono" value="" min="0" placeholder="0" oninput="updateLiveUserRecordSummary()">
+                  <span class="text-xs font-bold text-slate-600">回</span>
+                  <span id="shortApplianceCalcText" class="text-xs font-bold text-amber-700 ml-1 font-mono"></span>
                 </div>
               </div>
               <div class="form-group selfpay-short-item" id="shortMiraiBentoContainer">
@@ -4346,6 +4354,8 @@
             if (rec.useHairColor) extraSelfPay += 1000;
             const customCost = Number(rec.shortCustomSelfPayCost || rec.customSelfPayCost || 0);
             if (customCost > 0) extraSelfPay += customCost;
+            const applianceCount = Number(rec.shortApplianceCount || 0);
+            if (applianceCount > 0) extraSelfPay += applianceCount * 150;
           }
 
           // 【31日目介護サービス費（10割全額自己負担）の算定】
@@ -22963,6 +22973,12 @@
         const customCalcEl = document.getElementById('shortCustomSelfPayCalcText');
         if (customCalcEl) customCalcEl.textContent = (customCost !== '' && Number(customCost) > 0) ? `(¥${formatNumber(Number(customCost))})` : '';
       }
+      if (document.getElementById('shortApplianceCount')) {
+        const apCnt = existingRec.shortApplianceCount || '';
+        document.getElementById('shortApplianceCount').value = apCnt;
+        const apCalcEl = document.getElementById('shortApplianceCalcText');
+        if (apCalcEl) apCalcEl.textContent = apCnt > 0 ? `(¥${formatNumber(apCnt * 150)})` : '';
+      }
       if (document.getElementById('shortTvRentalCount')) {
         const tvCnt = existingRec.shortTvRentalCount || '';
         document.getElementById('shortTvRentalCount').value = tvCnt;
@@ -23515,6 +23531,7 @@
         useHaircut: !!document.getElementById('chkSelfHaircut')?.checked,
         useHairColor: !!document.getElementById('chkSelfHairColor')?.checked,
         shortCustomSelfPayCost: Number(document.getElementById('shortCustomSelfPayCost')?.value || 0),
+        shortApplianceCount: Number(document.getElementById('shortApplianceCount')?.value || 0),
         shortTvRentalCount: Number(document.getElementById('shortTvRentalCount')?.value || 0),
         shortMiraiBentoCount: Number(document.getElementById('shortMiraiBentoCount')?.value || 0),
         shortTrialCount: Number(document.getElementById('shortTrialCount')?.value || 0),
@@ -23533,6 +23550,10 @@
       const liveTvCnt = tempRec.shortTvRentalCount || 0;
       const liveTvCalcEl = document.getElementById('shortTvRentalCalcText');
       if (liveTvCalcEl) liveTvCalcEl.textContent = liveTvCnt > 0 ? `(¥${formatNumber(liveTvCnt * 150)})` : '';
+
+      const liveApCnt = tempRec.shortApplianceCount || 0;
+      const liveApCalcEl = document.getElementById('shortApplianceCalcText');
+      if (liveApCalcEl) liveApCalcEl.textContent = liveApCnt > 0 ? `(¥${formatNumber(liveApCnt * 150)})` : '';
 
       const liveBentoCnt = tempRec.shortMiraiBentoCount || 0;
       const liveBentoCalcEl = document.getElementById('shortMiraiBentoCalcText');
@@ -24484,6 +24505,8 @@
         // 画面の最新入力値を最優先で反映（保存前・編集中のズレを防止）
         const formCustomSelfPay = Number(document.getElementById('shortCustomSelfPayCost')?.value || 0);
         const customSelfPayTotal = formCustomSelfPay;
+        const applianceCount = Number(document.getElementById('shortApplianceCount')?.value || 0);
+        const applianceTotal = applianceCount * 150;
         const formTvCount = Number(document.getElementById('shortTvRentalCount')?.value || 0);
         const tvRentalCount = formTvCount;
         const tvRentalTotal = tvRentalCount * 150;
@@ -24500,7 +24523,7 @@
         const haircutTotal = formHaircut ? 2500 : 0;
         const formHairColor = !!document.getElementById('chkSelfHairColor')?.checked;
         const hairColorTotal = formHairColor ? 1000 : 0;
-        const extraSelfTotal = tvRentalTotal + miraiBentoTotal + trialTotal + haircutTotal + hairColorTotal + customSelfPayTotal;
+        const extraSelfTotal = tvRentalTotal + miraiBentoTotal + trialTotal + haircutTotal + hairColorTotal + customSelfPayTotal + applianceTotal;
 
         const evalRec = {
           ...(currentRec || {}),
@@ -24509,6 +24532,7 @@
           // 画面に入力中の継続日数と31日目判定がズレる（上部サマリーと同じ修正）
           priorContinuousDays: (priorDaysVal !== '' && priorDaysVal !== undefined) ? Number(priorDaysVal) : null,
           shortCustomSelfPayCost: customSelfPayTotal,
+          shortApplianceCount: applianceCount,
           shortTvRentalCount: tvRentalCount,
           shortMiraiBentoCount: miraiBentoCount,
           shortTrialCount: trialCount,
@@ -24602,6 +24626,13 @@
                 <td class="border border-slate-300 p-2 font-bold text-amber-900 bg-amber-50/50">📺 テレビ貸し出し</td>
                 <td class="border border-slate-300 p-2 text-center text-amber-900">@¥150 × ${tvRentalCount}回</td>
                 <td class="border border-slate-300 p-2 text-right font-bold text-amber-900">¥${formatNumber(tvRentalTotal)}</td>
+              </tr>
+              ` : ''}
+              ${applianceTotal > 0 ? `
+              <tr>
+                <td class="border border-slate-300 p-2 font-bold text-amber-900 bg-amber-50/50">🔌 電化製品利用</td>
+                <td class="border border-slate-300 p-2 text-center text-amber-900">@¥150 × ${applianceCount}回</td>
+                <td class="border border-slate-300 p-2 text-right font-bold text-amber-900">¥${formatNumber(applianceTotal)}</td>
               </tr>
               ` : ''}
               ${miraiBentoTotal > 0 ? `
@@ -24815,6 +24846,7 @@
       const savedRec = AppState.records[recKey];
       const formCustomCost = Number(document.getElementById('shortCustomSelfPayCost')?.value || 0);
       const formTvCnt = Number(document.getElementById('shortTvRentalCount')?.value || 0);
+      const formApplianceCnt = Number(document.getElementById('shortApplianceCount')?.value || 0);
       const formBentoCnt = Number(document.getElementById('shortMiraiBentoCount')?.value || 0);
       const formTrialCnt = Number(document.getElementById('shortTrialCount')?.value || 0);
       const billingPriorDaysVal = document.getElementById('shortPriorContinuousDays')?.value;
@@ -24824,6 +24856,7 @@
         // 【バグ修正】保存済み値より、画面に入力中の値を優先しないと31日目判定が内訳とズレる
         priorContinuousDays: livePriorContinuousDays !== null ? livePriorContinuousDays : savedRec.priorContinuousDays,
         shortCustomSelfPayCost: (savedRec.shortCustomSelfPayCost !== undefined ? savedRec.shortCustomSelfPayCost : formCustomCost),
+        shortApplianceCount: (savedRec.shortApplianceCount !== undefined ? savedRec.shortApplianceCount : formApplianceCnt),
         shortTvRentalCount: (savedRec.shortTvRentalCount !== undefined ? savedRec.shortTvRentalCount : formTvCnt),
         shortMiraiBentoCount: (savedRec.shortMiraiBentoCount !== undefined ? savedRec.shortMiraiBentoCount : formBentoCnt),
         shortTrialCount: (savedRec.shortTrialCount !== undefined ? savedRec.shortTrialCount : formTrialCnt),
@@ -24843,6 +24876,7 @@
         useHaircut: !!document.getElementById('chkSelfHaircut')?.checked,
         useHairColor: !!document.getElementById('chkSelfHairColor')?.checked,
         shortCustomSelfPayCost: formCustomCost,
+        shortApplianceCount: formApplianceCnt,
         shortTvRentalCount: formTvCnt,
         shortMiraiBentoCount: formBentoCnt,
         shortTrialCount: formTrialCnt,
@@ -25003,6 +25037,7 @@
         useHaircut: !!document.getElementById('chkSelfHaircut')?.checked,
         useHairColor: !!document.getElementById('chkSelfHairColor')?.checked,
         shortCustomSelfPayCost: Number(document.getElementById('shortCustomSelfPayCost')?.value || 0),
+        shortApplianceCount: Number(document.getElementById('shortApplianceCount')?.value || 0),
         shortTvRentalCount: Number(document.getElementById('shortTvRentalCount')?.value || 0),
         shortMiraiBentoCount: Number(document.getElementById('shortMiraiBentoCount')?.value || 0),
         shortTrialCount: Number(document.getElementById('shortTrialCount')?.value || 0),
