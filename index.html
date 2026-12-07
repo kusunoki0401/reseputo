@@ -843,7 +843,7 @@
             <span>メニュー</span>
           </button>
           <div>
-            <h1 id="pageTitle">照合ダッシュボード</h1><span class="text-[10px] text-slate-400">v2026.12.07-2</span>
+            <h1 id="pageTitle">照合ダッシュボード</h1><span class="text-[10px] text-slate-400">v2026.12.07-3</span>
             <p id="pageSubTitle" class="subtitle">介護ソフトデータと現場入力実績の1円・1単位差分判定</p>
           </div>
         </div>
@@ -3048,12 +3048,12 @@
       ],
       'ショートステイ': [
         { id: 'short_med_collab_heavy', name: '医療連携強化加算', unit: '58 単位/日', type: 'daily', rate: 58, target: 'common' },
-        { id: 'short_nursing_1', name: '看護体制加算（Ⅰ）', unit: '4 単位/日', type: 'daily', rate: 4, target: 'common' },
-        { id: 'short_nursing_2', name: '看護体制加算（Ⅱ）', unit: '8 単位/日', type: 'daily', rate: 8, target: 'common' },
-        { id: 'short_nursing_3_i', name: '看護体制加算（Ⅲイ）', unit: '12 単位/日', type: 'daily', rate: 12, target: 'common' },
-        { id: 'short_nursing_3_ro', name: '看護体制加算（Ⅲロ）', unit: '6 単位/日', type: 'daily', rate: 6, target: 'common' },
-        { id: 'short_nursing_4_i', name: '看護体制加算（Ⅳイ）', unit: '23 単位/日', type: 'daily', rate: 23, target: 'common' },
-        { id: 'short_nursing_4_ro', name: '看護体制加算（Ⅳロ）', unit: '13 単位/日', type: 'daily', rate: 13, target: 'common' },
+        { id: 'short_nursing_1', name: '看護体制加算（Ⅰ）', unit: '4 単位/日', type: 'daily', rate: 4, target: 'kaigo_only' },
+        { id: 'short_nursing_2', name: '看護体制加算（Ⅱ）', unit: '8 単位/日', type: 'daily', rate: 8, target: 'kaigo_only' },
+        { id: 'short_nursing_3_i', name: '看護体制加算（Ⅲイ）', unit: '12 単位/日', type: 'daily', rate: 12, target: 'kaigo_only' },
+        { id: 'short_nursing_3_ro', name: '看護体制加算（Ⅲロ）', unit: '6 単位/日', type: 'daily', rate: 6, target: 'kaigo_only' },
+        { id: 'short_nursing_4_i', name: '看護体制加算（Ⅳイ）', unit: '23 単位/日', type: 'daily', rate: 23, target: 'kaigo_only' },
+        { id: 'short_nursing_4_ro', name: '看護体制加算（Ⅳロ）', unit: '13 単位/日', type: 'daily', rate: 13, target: 'kaigo_only' },
         { id: 'emergency_short', name: '緊急短期入所受入加算', unit: '90 単位/日', type: 'daily', rate: 90, target: 'common' },
         { id: 'short_func_training', name: '機能訓練体制加算', unit: '12 単位/日', type: 'daily', rate: 12, target: 'common' },
         { id: 'short_indiv_training', name: '個別機能訓練加算', unit: '56 単位/日', type: 'daily', rate: 56, target: 'common' },
@@ -3372,7 +3372,7 @@
         if (addId === 'short_indiv_training' || addId === 'short_transport' || addId === 'emergency_short' || addId === 'short_long_term_user_deduct') return;
         const item = currentTypeAdditions.find(a => a.id === addId);
         if (item) {
-          if (careInfo.isYoushien && item.target === 'kaigo_only') return;
+          if (careInfo.isYoushien && isKaigoOnlyAddition(item)) return;
           if (item.type === 'daily') {
             dailyAddUnits += (item.rate || 0);
           } else if (item.type === 'percent') {
@@ -3671,6 +3671,12 @@
       if (chk && sel) sel.classList.toggle('hidden', !chk.checked);
     }
 
+    // 要支援(予防)では算定しない加算。短期入所の看護体制加算は介護予防短期入所生活介護にないため、
+    // スプレッドシートの加算マスタで対象が「共通」になっていても要介護のみとして扱う
+    function isKaigoOnlyAddition(item) {
+      return !!item && (item.target === 'kaigo_only' || /^short_nursing_/.test(item.id || ''));
+    }
+
     function getUserCareInfo(user, serviceType = '有料ホーム', useDays = 0, targetMonth = null) {
       if (!user) return { isYoushien: false, isJigyou: false, levelName: '要介護2', dailyRate: 609, isPending: false };
       const effUser = (user.isFromHistory !== undefined) ? user : getEffectiveUser(user, targetMonth);
@@ -3809,7 +3815,7 @@
           selectedAddIds.forEach(addId => {
             const item = currentTypeAdditions.find(a => a.id === addId);
             if (item) {
-              if (careInfo.isYoushien && item.target === 'kaigo_only') return;
+              if (careInfo.isYoushien && isKaigoOnlyAddition(item)) return;
               if (item.type === 'daily') dailyAddUnits += (item.rate || 0);
               else if (item.type === 'monthly') monthlyAddUnits += (item.rate || 0);
               else if (item.type === 'percent') percentRate += normalizePercentValue(item.percent || 0);
@@ -4140,7 +4146,7 @@
 
             const item = currentTypeAdditions.find(a => a.id === addId);
             if (item) {
-              if (careInfo.isYoushien && item.target === 'kaigo_only') return;
+              if (careInfo.isYoushien && isKaigoOnlyAddition(item)) return;
               if (item.type === 'daily') {
                 const addUnits = (item.rate || 0) * insuranceUseDays;
                 total += addUnits;
@@ -20724,10 +20730,9 @@
                 const cleanNm = nm.replace(/[\s　様]/g, '');
                 const knownUser = INITIAL_MASTER_USERS.find(iu => format10DigitId(iu.id) === uid || String(iu.name).replace(/[\s　様]/g, '') === cleanNm);
                 if (knownUser) {
-                  // 公式が「要支援」なのに届いたデータが「要介護」になっている場合、または要介護2になっている場合は公式を最優先
-                  if (!finalCareLevel || 
-                      (finalCareLevel === '要介護2' && knownUser.careLevel && knownUser.careLevel !== '要介護2') ||
-                      (knownUser.careLevel.includes('支援') && !finalCareLevel.includes('支援'))) {
+                  // 介護度はスプレッドシートの値を正とし、空欄のときだけ初期マスタで補う
+                  // （以前は初期マスタで上書きしていたため、区分変更しても元の介護度に戻っていた）
+                  if (!finalCareLevel) {
                     finalCareLevel = knownUser.careLevel;
                   }
                   if (!rawBirth || rawBirth === '-' || kanaPattern.test(rawBirth)) {
@@ -20771,7 +20776,7 @@
                   isDischarged: (u.isDischarged !== undefined) ? !!u.isDischarged : false,
                   dischargedAt: u.dischargedAt || '',
                   dischargeReason: u.dischargeReason || '',
-                  foodLimitStage: u.foodLimitStage || 'none'
+                  foodLimitStage: u.foodLimitStage || '' // 空欄はローカルの値を残す（'none'にすると設定が消える）
                 });
               });
 
@@ -24011,7 +24016,7 @@
       selectedAddIds.forEach(addId => {
         const item = currentTypeAdditions.find(a => a.id === addId);
         if (!item) return;
-        if (careInfo.isYoushien && item.target === 'kaigo_only') return;
+        if (careInfo.isYoushien && isKaigoOnlyAddition(item)) return;
         if (addId === 'oral_func_1' || addId === 'indiv_training_1_i' || addId === 'indiv_training_1_ro' || addId === 'short_indiv_training' || addId === 'short_transport' || addId === 'gh_hospital_stay' || addId === 'gh_initial_add') return;
         if (serviceType === 'デイサービス' && careInfo.isYoushien && (addId === 'indiv_training_2' || addId.includes('indiv_training'))) return;
 
@@ -25362,7 +25367,7 @@
         const card = document.createElement('div');
         card.className = 'addition-card';
 
-        const isKaigoOnly = (add.target === 'kaigo_only');
+        const isKaigoOnly = isKaigoOnlyAddition(add);
         const isPercent = (add.type === 'percent');
         let val = isPercent ? (add.percent !== undefined ? add.percent : 0) : (add.rate !== undefined ? add.rate : 0);
         if (isPercent && typeof normalizePercentValue === 'function') {
@@ -28331,9 +28336,7 @@
         // ピンポイント即時クラウド書き換え（1〜2秒でスプレッドシートの行を更新）
         syncSingleUserMasterToGas(updatedUserObj);
       }
-
-      // クラウド自動同期（他PCへ即時共有）
-      autoSyncUserMasterToGas();
+      // 施設全員分の一括送信はしない。この端末の古い値で、他の端末が直した利用者まで上書きしてしまうため
     }
 
     function deleteUserMaster(userId) {
@@ -29877,14 +29880,12 @@
             u.birth = initUser.birth || '-';
             changed = true;
           }
-          // 公式マスタが「要支援」なのに現在「要介護」になっている場合、または要介護2になっている場合は公式マスタで完全復元
+          // 介護度は利用者の編集値を正とし、空欄のときだけ初期マスタで補う（区分変更が元に戻るのを防ぐ）
           const curLvl = cleanCareLevelString(u.careLevel);
           const offLvl = cleanCareLevelString(initUser.careLevel);
-          if (offLvl && curLvl !== offLvl) {
-            if (offLvl.includes('支援') || curLvl === '要介護2' || !curLvl) {
-              u.careLevel = offLvl;
-              changed = true;
-            }
+          if (offLvl && !curLvl) {
+            u.careLevel = offLvl;
+            changed = true;
           }
           // 【完全スプレッドシート・ユーザー設定優先（コード内固定管理の撤廃）】
           // u.ratioが未設定・空文字の場合のみデフォルト「1割」とする（コード内のinitUser.ratioによる上書きは一切行わない）
