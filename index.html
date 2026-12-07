@@ -843,7 +843,7 @@
             <span>メニュー</span>
           </button>
           <div>
-            <h1 id="pageTitle">照合ダッシュボード</h1><span class="text-[10px] text-slate-400">v2026.12.04-1</span>
+            <h1 id="pageTitle">照合ダッシュボード</h1><span class="text-[10px] text-slate-400">v2026.12.07-1</span>
             <p id="pageSubTitle" class="subtitle">介護ソフトデータと現場入力実績の1円・1単位差分判定</p>
           </div>
         </div>
@@ -29926,13 +29926,15 @@
                 // 実日数: row[27], 単位数: row[34], 負担額: row[36]
                 const days = Number(String(row[27] || '0').replace(/\D/g, '')) || 0;
                 const units = Number(String(row[34] || '0').replace(/\D/g, '')) || 0;
-                const selfPay = Number(String(row[36] || '0').replace(/\D/g, '')) || 0;
+                // row[36]は保険の利用者負担額(1〜3割)。国保連CSVに自費の欄はない
+                const userInsBurden = Number(String(row[36] || '0').replace(/\D/g, '')) || 0;
 
                 rawRecords.push({
                   id: insuredId,
                   useDays: days,
                   units: units,
-                  selfPay: selfPay,
+                  insuranceSelfPay: userInsBurden,
+                  selfPay: 0,
                   isKokuhoren: true
                 });
               }
