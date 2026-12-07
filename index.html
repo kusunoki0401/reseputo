@@ -843,7 +843,7 @@
             <span>メニュー</span>
           </button>
           <div>
-            <h1 id="pageTitle">照合ダッシュボード</h1><span class="text-[10px] text-slate-400">v2026.12.07-1</span>
+            <h1 id="pageTitle">照合ダッシュボード</h1><span class="text-[10px] text-slate-400">v2026.12.07-2</span>
             <p id="pageSubTitle" class="subtitle">介護ソフトデータと現場入力実績の1円・1単位差分判定</p>
           </div>
         </div>
@@ -21878,6 +21878,17 @@
       renderReportPaper();
     }
 
+    // 介護ソフトの取込データにだけいて、今月のレセプトアプリの対象者にいない人
+    function getSoftOnlyEntries(targetM, appUserIds) {
+      const prefix = `${AppState.currentFacilityId}_${targetM}_`;
+      const appIds = new Set(appUserIds.map(id => format10DigitId(id)));
+      return Object.keys(AppState.softwareData || {})
+        .filter(k => k.startsWith(prefix))
+        .map(k => ({ id: k.slice(prefix.length), soft: AppState.softwareData[k] }))
+        .filter(e => e.soft && ((e.soft.units || 0) > 0 || (e.soft.selfPay || 0) > 0) && !appIds.has(format10DigitId(e.id)))
+        .map(e => ({ ...e, name: e.soft.unmatchedName || findUserById(e.id, null, AppState.currentFacilityId)?.name || `被保険者番号 ${e.id}` }));
+    }
+
     function renderDashboard() {
       const targetM = AppState.targetMonth || '2026-07';
       const rawActiveUserIds = getActiveUserIds(AppState.currentFacilityId, targetM);
@@ -21918,6 +21929,8 @@
           if (soft.isSelfPayImported) isAnySelfPayImported = true;
         }
       });
+      const softOnlyEntries = getSoftOnlyEntries(targetM, rawActiveUserIds);
+      const monthHasSoftData = hasAnySoftData || softOnlyEntries.length > 0;
 
       // --- 実効突合モードの決定 ---
       const settingMode = AppState.matchMode || 'auto';
@@ -22129,6 +22142,10 @@
               amountDiff = Math.abs(billDiff);
             }
           }
+        } else if (monthHasSoftData && (webUnits > 0 || (effectiveMode !== 'units_only' && webSelfPay > 0))) {
+          isMismatch = true;
+          mismatchReason = '介護ソフトに入っていません（レセプトアプリのみ）';
+          amountDiff = effectiveMode === 'units_only' ? webInsuranceAmt : webTotalAmt;
         }
 
         if (isMismatch) {
@@ -22182,6 +22199,26 @@
           `;
           comparisonTableBody.appendChild(trWeb);
         }
+      });
+
+      softOnlyEntries.forEach(e => {
+        errCount++;
+        if (!errTableBody) return;
+        const sUnits = e.soft.units || 0;
+        const sAmt = effectiveMode === 'units_only' ? (e.soft.insuranceSelfPay || 0) : (e.soft.insuranceSelfPay || 0) + (e.soft.selfPay || 0);
+        const tr = document.createElement('tr');
+        tr.className = 'diff-mismatch';
+        tr.innerHTML = `
+          <td class="font-bold">${escapeHtml(e.name)}</td>
+          <td><span class="badge badge-danger">差分発生</span></td>
+          <td>レセプトアプリに入っていません（介護ソフトのみ）</td>
+          <td>${formatNumber(sUnits)} u / ¥${formatNumber(sAmt)}</td>
+          <td>-</td>
+          <td>${formatNumber(sUnits)} u</td>
+          <td>¥${formatNumber(sAmt)}</td>
+          <td>利用者の登録・対象者設定を確認</td>
+        `;
+        errTableBody.appendChild(tr);
       });
 
       document.getElementById('kpiTotalUsers').textContent = `${totalUsersCount} 人`;
@@ -25592,6 +25629,11 @@
       let totalGrandRevenueWeb = 0;
       let totalGrandRevenueSoft = 0;
       let errCount = 0;
+      const softOnlyEntries = getSoftOnlyEntries(targetM, rawActiveUserIds);
+      const monthHasSoftData = softOnlyEntries.length > 0 || activeUserIds.some(uId => {
+        const s = AppState.softwareData[`${AppState.currentFacilityId}_${targetM}_${uId}`];
+        return s && (s.units > 0 || s.fileName);
+      });
 
       const tbody = document.getElementById('repUserDetailTableBody');
       const tfoot = document.getElementById('repUserDetailTableFoot');
@@ -25754,6 +25796,8 @@
             if (webUnits !== softUnits || webSelfPay !== softSelfPay) isMismatch = true;
           }
         }
+        const isMissingInSoft = !hasSoftData && monthHasSoftData && webUnits > 0;
+        if (isMissingInSoft) isMismatch = true;
         if (isMismatch) errCount++;
 
         if (tbody) {
@@ -25775,10 +25819,24 @@
             <td class="border border-slate-700 p-1.5 font-mono text-slate-900">¥${formatNumber(webSelfPay)}</td>
             <td class="border border-slate-700 p-1.5 font-mono font-bold text-slate-950">¥${formatNumber(webUserBilling)}</td>
             <td class="border border-slate-700 p-1.5 font-mono font-bold text-blue-950 bg-blue-50/60">¥${formatNumber(webGrandRevenue)}</td>
-            <td class="border border-slate-700 p-1.5 text-center">${!hasSoftData ? '<span class="text-slate-400 font-normal">未取込</span>' : (isMismatch ? '<span class="text-rose-700 font-bold bg-rose-100 px-1.5 py-0.5 rounded border border-rose-300">要確認</span>' : '<span class="text-emerald-700 font-bold bg-emerald-100 px-1.5 py-0.5 rounded border border-emerald-300">一致</span>')}</td>
+            <td class="border border-slate-700 p-1.5 text-center">${isMissingInSoft ? '<span class="text-rose-700 font-bold bg-rose-100 px-1.5 py-0.5 rounded border border-rose-300">ソフトに無し</span>' : !hasSoftData ? '<span class="text-slate-400 font-normal">未取込</span>' : (isMismatch ? '<span class="text-rose-700 font-bold bg-rose-100 px-1.5 py-0.5 rounded border border-rose-300">要確認</span>' : '<span class="text-emerald-700 font-bold bg-emerald-100 px-1.5 py-0.5 rounded border border-emerald-300">一致</span>')}</td>
           `;
           tbody.appendChild(tr);
         }
+      });
+
+      softOnlyEntries.forEach(e => {
+        errCount++;
+        if (!tbody) return;
+        const tr = document.createElement('tr');
+        tr.className = 'bg-rose-50/80 font-semibold user-row';
+        tr.innerHTML = `
+          <td class="border border-slate-700 p-1.5 text-center text-slate-600">-</td>
+          <td class="border border-slate-700 p-1.5 text-left font-bold text-slate-900">${escapeHtml(e.name)}</td>
+          <td class="border border-slate-700 p-1.5 text-left text-rose-700" colspan="8">レセプトアプリに入っていません（介護ソフトのみ: ${formatNumber(e.soft.units || 0)} u）</td>
+          <td class="border border-slate-700 p-1.5 text-center"><span class="text-rose-700 font-bold bg-rose-100 px-1.5 py-0.5 rounded border border-rose-300">アプリに無し</span></td>
+        `;
+        tbody.appendChild(tr);
       });
 
       if (tfoot) {
@@ -30674,11 +30732,13 @@
       // 介護ソフト実績を登録
       AppState.softwareData[newRecKey] = {
         units: rec.units,
+        insuranceSelfPay: rec.insuranceSelfPay || 0,
         selfPay: rec.selfPay,
         useDays: rec.useDays || getDaysInTargetMonth(targetM),
         importDate: new Date().toLocaleString('ja-JP'),
         fileName: currentImportFileName,
-        isKokuhoren: !!rec.isKokuhoren
+        isKokuhoren: !!rec.isKokuhoren,
+        isSelfPayImported: !!rec.isSelfPayImported
       };
 
       // 未突合リストから除外
@@ -30739,10 +30799,10 @@
     function clearCurrentSoftwareData() {
       if (!confirm('現在選択中の施設・対象月の介護ソフト取込実績データをクリアしますか？')) return;
       const targetM = AppState.targetMonth || '2026-07';
-      const activeUserIds = getActiveUserIds(AppState.currentFacilityId, targetM);
-      activeUserIds.forEach(uId => {
-        const recKey = `${AppState.currentFacilityId}_${targetM}_${uId}`;
-        delete AppState.softwareData[recKey];
+      // 対象者以外（介護ソフトのみの人）の取込分も含めて、この施設・月の分をすべて消す
+      const prefix = `${AppState.currentFacilityId}_${targetM}_`;
+      Object.keys(AppState.softwareData).forEach(k => {
+        if (k.startsWith(prefix)) delete AppState.softwareData[k];
       });
       delete AppState.lastImportSummary;
       saveStateToLocalStorage();
