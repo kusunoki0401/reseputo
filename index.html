@@ -844,7 +844,7 @@
             <span>メニュー</span>
           </button>
           <div>
-            <h1 id="pageTitle">照合ダッシュボード</h1><span class="text-[10px] text-slate-400">v2026.12.15-2</span>
+            <h1 id="pageTitle">照合ダッシュボード</h1><span class="text-[10px] text-slate-400">v2026.12.15-3</span>
             <p id="pageSubTitle" class="subtitle">介護ソフトデータと現場入力実績の1円・1単位差分判定</p>
           </div>
         </div>
@@ -1675,7 +1675,6 @@
               <button id="dischargedUserBoxBtn" class="btn btn-secondary text-xs bg-slate-700 hover:bg-slate-800 text-white font-bold flex items-center gap-1.5 shadow" onclick="openDischargedUserBoxModal();">📦 終了者BOX (<span id="dischargedUserCountBadge">0</span>)</button>
               <button id="userMasterLogBtn" class="btn btn-secondary text-xs bg-indigo-600 text-white hover:bg-indigo-700 font-bold" onclick="openOperationLogModal('user_master');">📜 変更履歴ログ</button>
               <button id="allFacilitiesAuditBtn" class="btn btn-secondary text-xs bg-slate-800 text-white hover:bg-slate-700 font-bold" onclick="openAllFacilitiesAuditModal();">🔍 全施設データ点検</button>
-              <button id="restoreUserBackupBtn" class="btn btn-warning bg-amber-600 hover:bg-amber-700 text-white mr-1 text-xs" onclick="restoreUserMasterBackup();">💾 バックアップ復元</button>
               <button id="dedupeUserMasterBtn" class="btn btn-secondary text-xs" onclick="deduplicateUserMaster(); renderUserMasterTable(); showToast('重複データを統合しました', 'success');">🧹 重複統合</button>
               <button id="addNewUserBtn" class="btn btn-primary text-xs" onclick="openAddNewUserModal()">➕ 新規登録</button>
             </div>
@@ -2836,65 +2835,30 @@
     };
   
     
-    window.logoutFacility = function() {
-      gasSession = null;
-      try {
-        const passInput = document.getElementById('loginPasswordInput');
-        if (passInput) {
-          passInput.value = '';
-          setTimeout(() => passInput.focus(), 100);
-        }
-        const errEl = document.getElementById('loginErrorMsg');
-        if (errEl) errEl.classList.add('hidden');
-        const loginScreen = document.getElementById('loginScreen');
-        if (loginScreen) {
-          loginScreen.classList.remove('hidden');
-          loginScreen.style.display = 'flex';
-          loginScreen.style.zIndex = '999999';
-        }
-        showToast('ログアウトしました。ログイン対象施設を選択してください', 'info');
-      } catch (err) {
-        console.error('Logout error:', err);
-      }
-    };
-  
-    
-    // 【利用者マスタ保護】独立バックアップ保存＆復元機能
-    function saveUserMasterBackup() {
-      try {
-        if (AppState.userMaster && Array.isArray(AppState.userMaster) && AppState.userMaster.length > 0) {
-          localStorage.setItem('care_sys_user_master_backup', JSON.stringify(AppState.userMaster));
-        }
-      } catch (e) {
-        console.error('Backup save error:', e);
-      }
+    function showLoginScreen() {
+      const loginScreen = document.getElementById('loginScreen');
+      loginScreen.classList.remove('hidden');
+      loginScreen.style.display = 'flex';
+      loginScreen.style.zIndex = '999999';
+      const passInput = document.getElementById('loginPasswordInput');
+      passInput.value = '';
+      setTimeout(() => passInput.focus(), 100);
     }
 
-    function restoreUserMasterBackup() {
-      try {
-        const savedBackup = localStorage.getItem('care_sys_user_master_backup');
-        if (savedBackup) {
-          const parsed = JSON.parse(savedBackup);
-          if (Array.isArray(parsed) && parsed.length > 0) {
-            AppState.userMaster = parsed;
-            saveStateToLocalStorage();
-            renderUserMasterTable();
-            renderUserRecordForm();
-            renderDashboard();
-            showToast('バックアップから登録済みの利用者マスタを復元しました (' + parsed.length + '名)', 'success');
-            return true;
-          }
-        }
-        showToast('保存されているバックアップが見つかりません', 'warning');
-        return false;
-      } catch (e) {
-        console.error('Backup restore error:', e);
-        showToast('復元中にエラーが発生しました', 'error');
-        return false;
+    // 読み直して、画面とメモリに残った利用者のデータも消す
+    window.logoutFacility = function() {
+      if (window._recordFormIsDirty && !confirm('入力中の実績が保存されていません。\n保存せずにログアウトしますか？')) return;
+      if (!persistOutbox()) {
+        alert('未送信の保存を端末に控えられないため、ログアウトできません。\nスプレッドシートへの保存が終わってから、もう一度押してください。');
+        return;
       }
-    }
-  
+      saveStateToLocalStorage();
+      gasSession = null;
+      location.reload();
+    };
+
     const STORAGE_KEY = 'care_sys_state_v3';
+    const LOGIN_NOTICE_KEY = 'care_sys_login_notice';
 
     const DEFAULT_ADDITION_MASTER = {
       '有料ホーム': [
@@ -4390,6 +4354,7 @@
       },
       additionMaster: JSON.parse(JSON.stringify(DEFAULT_ADDITION_MASTER)),
       userMaster: [],
+      userExtras: {},
       activeUsersPerFacility: {},
       activeUsersByMonth: {},
       activeUsersUpdatedAt: null,
@@ -4465,6 +4430,7 @@
     // 【送信待ち】保存は必ず端末に控えてから1件ずつ順番に送り、スプレッドシートの返事を確認できたものだけ控えから外す
     let outbox = [];
     try { outbox = JSON.parse(localStorage.getItem(OUTBOX_KEY) || '[]'); } catch (e) { console.error('送信待ちの読み込みに失敗:', e); }
+    outbox.forEach(item => { item.retried = true; }); // 前回送った途中で閉じたかもしれないので、送り直しとして扱う（新しい実績を上書きしない）
     let outboxSeq = 0;          // 保存のたびに増える。同期中に保存があったことの検知に使う
     let outboxRunning = false;
     const outboxCallbacks = new Map();
@@ -4519,6 +4485,8 @@
           if (res.status === 'success') {
             outbox = outbox.filter(x => x !== item);
             persistOutbox();
+            [item.payload.record, ...Object.values(item.payload.records || {})].forEach(r => { if (r) inCloud.add(r); });
+            saveStateToLocalStorage();
             updateTopCloudSyncStatus('synced', null, true);
             if (!finishOutboxItem(item, true)) showToast('✅ 未送信だった保存を、スプレッドシートに送りました', 'success');
             continue;
@@ -4628,7 +4596,7 @@
           console.warn('[CloudSync] 前回の同期フラグをセーフティ自動解除しました');
           window._isSyncingInProgress = false;
         } else {
-          return;
+          return window._syncPromise;
         }
       }
       window._isSyncingInProgress = true;
@@ -4766,11 +4734,13 @@
               }
 
               // クラウドから届いた最新データをマージ
+              const sameAsCloud = new Set();
               incomingUsers.forEach(iu => {
                 if (!iu.id) return;
                 // 【複数施設対応】以降の照合・保護マップは全て「施設ID＋保険番号」の複合キーで扱う
                 const iuKey = userCompositeKey(iu.facilityId, iu.id);
                 const existing = userMap.get(iuKey);
+                if (!existing || !hasValueMissingInCloud(existing, iu)) sameAsCloud.add(iuKey);
 
                 // 【ローカル即時編集の保護】このPCで直近60秒以内に編集・保存された利用者は、クラウド側の反映タイムラグによる巻き戻りを防止
                 // （※ratio/careLevelだけでなく、編集した全項目を対象にする。氏名・フリガナ・所属施設・認定履歴等だけを変更した
@@ -4855,7 +4825,7 @@
                   iu.careEndDate = iu.careEndDate || '';
                   iu.ratioStartDate = iu.ratioStartDate || '';
                   iu.ratioEndDate = iu.ratioEndDate || '';
-                  userMap.set(iuKey, iu);
+                  userMap.set(iuKey, Object.assign(iu, AppState.userExtras[iuKey]));
                   newFromCloudCount++;
                 }
               });
@@ -4864,7 +4834,7 @@
               userCount = AppState.userMaster.length;
               sanitizeExistingUserMaster();
               deduplicateUserMaster();
-              saveUserMasterBackup();
+              AppState.userMaster.forEach(u => { if (sameAsCloud.has(userCompositeKey(getUserFacilityId(u), u.id))) inCloud.add(u); });
 
               // ローカルにしか存在しない利用者がある場合、クラウド（スプレッドシート）にも確実に届くよう自動プッシュ同期
               if (hasLocalOnlyUsers && !window._isUserMasterSavingToCloud && AppState.gasUrl && AppState.gasUrl.includes('script.google.com')) {
@@ -4962,6 +4932,7 @@
             Object.keys(cloudRecords).forEach(key => {
               const cRec = cloudRecords[key];
               if (!cRec) return;
+              inCloud.add(cRec);
               const lRec = AppState.records[key];
 
               if (!lRec) {
@@ -4992,6 +4963,7 @@
             Object.keys(cloudSoftware).forEach(key => {
               const cSoft = cloudSoftware[key];
               if (!cSoft) return;
+              inCloud.add(cSoft);
               const lSoft = AppState.softwareData[key];
 
               if (!lSoft) {
@@ -5033,9 +5005,11 @@
               });
             }
 
+            let wasDirty = window._recordFormIsDirty;
             try {
               // 1. 全体ビュー（ダッシュボード・マスタ一覧・報告書）は常に最新データで更新
               renderAllViews();
+              wasDirty = window._recordFormIsDirty;
 
               // 2. カレンダー再描画判定：テキスト入力欄（オムツ代計算式等）に文字入力中のみ保護
               const activeEl = document.activeElement;
@@ -5064,6 +5038,7 @@
             } catch (viewErr) {
               console.warn('renderAllViews during sync warning:', viewErr);
             }
+            window._recordFormIsDirty = wasDirty; // 描き直しただけで「入力中」にしない
 
             window._gasSyncConsecutiveErrors = 0;
             const now = new Date();
@@ -5102,13 +5077,14 @@
         }
       };
 
-      gasCall({ action: 'getAllData' }).then(res => {
+      window._syncPromise = gasCall({ action: 'getAllData' }).then(res => {
         if (res.code === 'auth') {
           window._isSyncingInProgress = false;
           requireLogin(res.message);
-          return;
+          return false;
         }
         applyCloudData(res);
+        return res.status === 'success';
       }).catch(err => {
         console.warn('同期の通信エラー:', err);
         window._isSyncingInProgress = false;
@@ -5116,7 +5092,9 @@
         if (!isSilent || window._gasSyncConsecutiveErrors >= 2) updateTopCloudSyncStatus('error', null, isSilent);
         if (forceSyncInputRecords && !window._recordFormIsDirty && typeof updateRecordSyncBadgeState === 'function') updateRecordSyncBadgeState('ready');
         if (!isSilent) showToast('スプレッドシートにつながりませんでした。通信の状態を確認してください', 'error');
+        return false;
       });
+      return window._syncPromise;
     }
 
     function isCurrentMonthLocked() {
@@ -5216,10 +5194,52 @@
       event.target.value = '';
     }
 
+    // 【端末に残すもの】スプレッドシートにあると確かめたデータは端末に残さない。
+    // スプレッドシートに無いもの（届いていない実績、シートに列がない利用曜日など）は、消すと戻せないので残す
+    const inCloud = new WeakSet();
+    const CLOUD_USER_FIELDS = new Set(['id', 'name', 'kana', 'birth', 'careLevel', 'ratio', 'facilityId', 'careStartDate', 'careEndDate', 'ratioStartDate', 'ratioEndDate', 'careHistory', 'ratioHistory', 'isDischarged', 'dischargedAt', 'dischargeReason', 'foodLimitStage']);
+
+    function notInCloud(map) {
+      return Object.fromEntries(Object.entries(map || {}).filter(([, v]) => !inCloud.has(v)));
+    }
+
+    // シートに列がない利用者の設定。氏名などは含めない
+    function collectUserExtras() {
+      const extras = Object.assign({}, AppState.userExtras);
+      (AppState.userMaster || []).filter(u => inCloud.has(u)).forEach(u => {
+        const own = Object.entries(u).filter(([k, v]) => !CLOUD_USER_FIELDS.has(k) && (Array.isArray(v) ? v.length > 0 : v));
+        const key = userCompositeKey(getUserFacilityId(u), u.id);
+        if (own.length > 0) extras[key] = Object.fromEntries(own);
+        else delete extras[key];
+      });
+      return extras;
+    }
+
+    // シートが空欄で、端末にだけ値がある利用者か（自動で作った履歴とフリガナは数えない）
+    function hasValueMissingInCloud(local, cloud) {
+      const has = v => {
+        if (typeof v === 'string' && v.startsWith('[')) { try { v = JSON.parse(v); } catch (e) {} }
+        return Array.isArray(v) ? v.some(h => h && h.memo !== 'クラウド同期') : !!v && v !== 'none' && v !== '-';
+      };
+      return [...CLOUD_USER_FIELDS].some(k => k !== 'kana' && has(local[k]) && !cloud[k] && cloud[k] !== false);
+    }
+
+    // スプレッドシートから取り直せるデータをメモリから消す（keepFacilityIdの施設だけは残す）
+    function dropCloudData(keepFacilityId) {
+      const keepKey = k => !!keepFacilityId && k.startsWith(keepFacilityId + '_');
+      const prune = map => Object.fromEntries(Object.entries(map || {}).filter(([k, v]) => keepKey(k) || !inCloud.has(v)));
+      AppState.userExtras = collectUserExtras();
+      AppState.userMaster = AppState.userMaster.filter(u => !inCloud.has(u) || (keepFacilityId && getUserFacilityId(u) === keepFacilityId));
+      AppState.records = prune(AppState.records);
+      AppState.softwareData = prune(AppState.softwareData);
+    }
+
     function saveStateToLocalStorage() {
       try {
+        AppState.userExtras = collectUserExtras();
         const payload = {
-          userMaster: AppState.userMaster,
+          userMaster: (AppState.userMaster || []).filter(u => !inCloud.has(u)),
+          userExtras: AppState.userExtras,
           activeUsersPerFacility: AppState.activeUsersPerFacility,
           activeUsersByMonth: AppState.activeUsersByMonth || {},
           activeUsersUpdatedAt: AppState.activeUsersUpdatedAt || null,
@@ -5227,14 +5247,15 @@
           additionMaster: AppState.additionMaster,
           additionMasterUpdatedAt: AppState.additionMasterUpdatedAt,
           facilityMasterUpdatedAt: AppState.facilityMasterUpdatedAt,
-          records: AppState.records,
-          softwareData: AppState.softwareData,
+          records: notInCloud(AppState.records),
+          softwareData: notInCloud(AppState.softwareData),
           deletedUserIds: AppState.deletedUserIds || [],
           lockedMonths: AppState.lockedMonths || {},
           currentFacilityId: AppState.currentFacilityId,
           targetMonth: AppState.targetMonth
         };
         localStorage.setItem(STORAGE_KEY, JSON.stringify(payload));
+        localStorage.removeItem('care_sys_user_master_backup'); // 以前の版が残した全員分の控え
       } catch (e) {
         console.error('LocalStorage Save Error:', e);
       }
@@ -5292,6 +5313,7 @@
         if (parsed.userMaster && Array.isArray(parsed.userMaster) && parsed.userMaster.length > 0) {
           AppState.userMaster = parsed.userMaster;
         }
+        AppState.userExtras = parsed.userExtras || {};
         AppState.deletedUserIds = Array.isArray(parsed.deletedUserIds) ? parsed.deletedUserIds : [];
         if (parsed.activeUsersPerFacility && typeof parsed.activeUsersPerFacility === 'object') {
           AppState.activeUsersPerFacility = JSON.parse(JSON.stringify(parsed.activeUsersPerFacility));
@@ -5449,42 +5471,65 @@
           return;
         }
         gasSession = { token: res.token, scope: res.scope };
+        window._isSyncingInProgress = false; // 前のログインの取得を待たない
+
+        passInput.value = '';
+        // 入力の途中で期限切れになり、同じ施設に入り直したときは、入力中の内容を消さない
+        const keepForm = window._recordFormIsDirty && AppState.currentFacilityId === facId;
+        dropCloudData(keepForm ? facId : null);
+        AppState.currentFacilityId = facId;
+        // 全施設の点検は、全施設用の合言葉で入ったときだけ使える
+        document.getElementById('allFacilitiesAuditBtn')?.classList.toggle('hidden', gasSession.scope !== 'all');
+        if (!keepForm) {
+          window._recordFormIsDirty = false;
+          AppState.targetMonth = getCurrentYearMonth();
+          updateFacilityDisplay();
+          syncMonthInputs();
+          ensureActiveUsersExist();
+          renderAllViews();
+        }
+        btn.textContent = '⏳ データを読み込んでいます…';
+        await flushOutbox();
+        // 利用者がそろう前に操作させない。未送信が残っているときは同期しないので、そのまま入る
+        const loaded = await syncWithGasSpreadsheet(true, true);
+        if (!gasSession) return;
+        if (loaded === false && !keepForm) {
+          gasSession = null;
+          showError('スプレッドシートのデータを読み込めませんでした。もう一度、合言葉を入れてください');
+          return;
+        }
+        const loginScreen = document.getElementById('loginScreen');
+        loginScreen.classList.add('hidden');
+        loginScreen.style.display = 'none';
+        showToast('ログインしました', 'success');
       } catch (err) {
         console.error('Login Error:', err);
+        gasSession = null;
         showError('つながりませんでした。通信の状態を確認して、もう一度押してください');
-        return;
       } finally {
         isLoggingIn = false;
         btn.disabled = false;
+        btn.textContent = '🔒 ログインして請求管理を開く';
       }
-
-      passInput.value = '';
-      // 入力の途中で期限切れになり、同じ施設に入り直したときは、入力中の内容を消さない
-      const keepForm = window._recordFormIsDirty && AppState.currentFacilityId === facId;
-      AppState.currentFacilityId = facId;
-      // 全施設の点検は、全施設用の合言葉で入ったときだけ使える
-      document.getElementById('allFacilitiesAuditBtn')?.classList.toggle('hidden', gasSession.scope !== 'all');
-      const loginScreen = document.getElementById('loginScreen');
-      loginScreen.classList.add('hidden');
-      loginScreen.style.display = 'none';
-      showToast('ログインしました', 'success');
-      if (!keepForm) {
-        window._recordFormIsDirty = false;
-        AppState.targetMonth = getCurrentYearMonth();
-        updateFacilityDisplay();
-        syncMonthInputs();
-        ensureActiveUsersExist();
-        renderAllViews();
-      }
-      await flushOutbox();
-      syncWithGasSpreadsheet(true, true);
     }
 
     function requireLogin(message) {
       if (!gasSession) return;
-      window.logoutFacility();
+      gasSession = null;
+      const notice = message || 'もう一度ログインしてください';
+      if (!window._recordFormIsDirty && persistOutbox()) {
+        saveStateToLocalStorage();
+        sessionStorage.setItem(LOGIN_NOTICE_KEY, notice);
+        location.reload();
+        return;
+      }
+      showLoginScreen(); // 入力の途中なら、読み直さずに残す
+      showLoginNotice(notice);
+    }
+
+    function showLoginNotice(message) {
       const errEl = document.getElementById('loginErrorMsg');
-      errEl.textContent = '⚠️ ' + (message || 'もう一度ログインしてください');
+      errEl.textContent = '⚠️ ' + message;
       errEl.classList.remove('hidden');
     }
 
@@ -5537,6 +5582,11 @@
       if (passInput) {
         passInput.value = '';
         passInput.removeAttribute('readonly');
+      }
+      const loginNotice = sessionStorage.getItem(LOGIN_NOTICE_KEY);
+      if (loginNotice) {
+        sessionStorage.removeItem(LOGIN_NOTICE_KEY);
+        showLoginNotice(loginNotice);
       }
 
       document.querySelectorAll('.nav-item').forEach(btn => {
@@ -5613,9 +5663,6 @@
           handleFacilityLogin();
         });
       }
-      document.getElementById('logoutBtn')?.addEventListener('click', () => {
-        logoutFacility();
-      });
 
       document.getElementById('targetMonth').addEventListener('change', (e) => {
         const currentInputUser = document.getElementById('inputUserSelect')?.value;
@@ -5751,6 +5798,7 @@
       const isInputRecordsActive = inputRecordsTab && inputRecordsTab.classList.contains('active');
       if (forceUserForm || !isInputRecordsActive || !window._recordFormIsDirty) {
         renderUserRecordForm(forceUserForm);
+        window._recordFormIsDirty = false; // 作り直した直後は入力なし
       } else {
         console.log('[ViewRender] 実績一括入力画面で未保存入力があるため、フォーム再生成をスキップしました');
       }
@@ -11545,8 +11593,6 @@
       const curFac = AppState.facilities[curFacId] || {};
       const fallbackTargetYm = AppState.targetMonth || (typeof getCurrentYearMonth === 'function' ? getCurrentYearMonth() : '2026-10');
 
-      saveUserMasterBackup(); // 取込直前の自動バックアップ
-
       // 削除済みリストから解除（再登録・取込を許可）。新形式（複合キー）・旧形式（ID単体）の両方を解除する
       if (Array.isArray(AppState.deletedUserIds)) {
         const addedIds = new Set([
@@ -12237,7 +12283,6 @@
 
       const uid10 = format10DigitId(userId);
 
-      saveUserMasterBackup(); // 削除直前の自動バックアップ
       recordOperationLog({
         actionType: 'user_delete',
         actionLabel: '🗑️ 利用者削除',
@@ -12280,6 +12325,7 @@
 
     // --- 全施設データ点検・所属変更機能 ---
     function openAllFacilitiesAuditModal() {
+      if (!gasSession || gasSession.scope !== 'all') return;
       renderAuditSummary();
       renderAuditUserTable();
       const modal = document.getElementById('allFacilitiesAuditModal');
@@ -12454,6 +12500,13 @@
       }
     }
 
+    // 施設の合言葉で入ったときは、その施設の履歴だけ見せる
+    function visibleOperationLogs() {
+      if (!gasSession) return [];
+      const logs = getOperationLogs();
+      return gasSession.scope === 'all' ? logs : logs.filter(l => normalizeFacilityId(l.facilityName) === gasSession.scope);
+    }
+
     function formatCurrentDateTime() {
       const d = new Date();
       const pad = (n) => String(n).padStart(2, '0');
@@ -12549,7 +12602,7 @@
       if (!tbody) return;
       tbody.innerHTML = '';
 
-      let logs = getOperationLogs();
+      let logs = visibleOperationLogs();
 
       if (filterVal === 'user_master') {
         logs = logs.filter(l => l.actionType.startsWith('user_'));
@@ -12616,7 +12669,7 @@
     }
 
     function exportOperationLogsToCsv() {
-      const logs = getOperationLogs();
+      const logs = visibleOperationLogs();
       if (logs.length === 0) {
         showToast('出力するログがありません', 'warning');
         return;
@@ -12990,7 +13043,9 @@
         const key = userCompositeKey(getUserFacilityId(u), id);
         const formattedName = ensureHonorific(u.name);
         if (!map.has(key)) {
-          map.set(key, { ...u, id: id, name: formattedName });
+          const copy = { ...u, id: id, name: formattedName };
+          if (inCloud.has(u)) inCloud.add(copy);
+          map.set(key, copy);
         } else {
           const existing = map.get(key);
           map.set(key, {
