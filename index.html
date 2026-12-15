@@ -844,7 +844,7 @@
             <span>メニュー</span>
           </button>
           <div>
-            <h1 id="pageTitle">照合ダッシュボード</h1><span class="text-[10px] text-slate-400">v2026.12.15-1</span>
+            <h1 id="pageTitle">照合ダッシュボード</h1><span class="text-[10px] text-slate-400">v2026.12.15-2</span>
             <p id="pageSubTitle" class="subtitle">介護ソフトデータと現場入力実績の1円・1単位差分判定</p>
           </div>
         </div>
@@ -4581,7 +4581,7 @@
         if (!syncBadge) return;
         const timeStr = new Date().toLocaleTimeString('ja-JP');
         syncBadge.innerHTML = success
-          ? `☁️ <span class="text-emerald-700 font-bold">クラウド同期済 (${timeStr})</span>`
+          ? `☁️ <span class="text-emerald-700 font-bold">クラウド同期済 (${escapeHtml(timeStr)})</span>`
           : '⚠️ <span class="text-rose-700 font-bold">未送信（この端末に控えあり）</span>';
       });
     }
@@ -5406,13 +5406,13 @@
       if (!container) return;
       const toast = document.createElement('div');
       toast.className = 'toast';
-      toast.innerHTML = `<span>${type === 'success' ? '✅' : type === 'error' ? '⚠️' : 'ℹ️'}</span><span>${msg}</span>`;
+      toast.innerHTML = `<span>${escapeHtml(type === 'success' ? '✅' : type === 'error' ? '⚠️' : 'ℹ️')}</span><span>${escapeHtml(msg)}</span>`;
       container.appendChild(toast);
       setTimeout(() => { toast.remove(); }, 3200);
     }
 
     function formatNumber(num) {
-      return (num || 0).toLocaleString('ja-JP');
+      return (Number(num) || 0).toLocaleString('ja-JP'); // 数字以外は0にする（文字をそのままHTMLに出さない）
     }
 
     function format10DigitId(val) {
@@ -6047,14 +6047,14 @@
             const tr = document.createElement('tr');
             tr.className = 'diff-mismatch';
             tr.innerHTML = `
-              <td class="font-bold">${user.name}</td>
+              <td class="font-bold">${escapeHtml(user.name)}</td>
               <td><span class="badge badge-danger">差分発生</span></td>
-              <td>${mismatchReason}</td>
+              <td>${escapeHtml(mismatchReason)}</td>
               <td>${formatNumber(softUnits)} u / ¥${formatNumber(softTotalAmt)}</td>
               <td>${formatNumber(webUnits)} u / ¥${formatNumber(webTotalAmt)}</td>
-              <td>${unitDiff !== 0 ? `${unitDiff > 0 ? '+' : ''}${unitDiff} u` : '単位一致'} / ¥${formatNumber(amountDiff)}</td>
+              <td>${escapeHtml(unitDiff !== 0 ? `${unitDiff > 0 ? '+' : ''}${unitDiff} u` : '単位一致')} / ¥${formatNumber(amountDiff)}</td>
               <td>¥${formatNumber(Math.abs(amountDiff))}</td>
-              <td><button class="btn btn-sm btn-primary" onclick="openUserRecordFormForUser('${user.id}')">確認・修正</button></td>
+              <td><button class="btn btn-sm btn-primary" onclick="openUserRecordFormForUser('${jsArg(user.id)}')">確認・修正</button></td>
             `;
             errTableBody.appendChild(tr);
           }
@@ -6070,17 +6070,17 @@
             : '';
 
           trWeb.innerHTML = `
-            <td class="font-bold">${user.name}</td>
+            <td class="font-bold">${escapeHtml(user.name)}</td>
             <td><span class="badge ${hasSoftData ? 'badge-success' : 'badge-secondary'}">${hasSoftData ? '現場入力' : '未取込'}</span></td>
-            <td>${useDays} 日</td>
-            <td>${mealCounts.bf} 回</td>
-            <td>${mealCounts.ln} 回</td>
-            <td>${mealCounts.dn} 回</td>
+            <td>${escapeHtml(useDays)} 日</td>
+            <td>${escapeHtml(mealCounts.bf)} 回</td>
+            <td>${escapeHtml(mealCounts.ln)} 回</td>
+            <td>${escapeHtml(mealCounts.dn)} 回</td>
             <td class="${unitDiff !== 0 && hasSoftData ? 'diff-mismatch-cell font-bold text-rose-600' : 'text-blue-700 font-bold'}">
               ${formatNumber(webUnits)} u
               ${hasSoftData ? `<div class="text-[11px] font-normal text-slate-500">(ソフト: ${formatNumber(softUnits)} u)</div>` : ''}
             </td>
-            <td class="${selfPayMismatchClass}">
+            <td class="${escapeHtml(selfPayMismatchClass)}">
               ¥${formatNumber(webSelfPay)}
               ${(effectiveMode === 'full_with_selfpay' && hasSoftData) ? `<div class="text-[11px] font-normal text-slate-500">(ソフト: ¥${formatNumber(softSelfPay)})</div>` : ''}
             </td>
@@ -6397,22 +6397,22 @@
               const badgeCls = isAm
                 ? 'bg-amber-100 text-amber-900 border-amber-300'
                 : 'bg-indigo-100 text-indigo-900 border-indigo-300';
-              return `<span class="inline-block text-[10px] font-bold px-1.5 py-0.2 rounded border ${badgeCls}">${s.label}</span>`;
+              return `<span class="inline-block text-[10px] font-bold px-1.5 py-0.2 rounded border ${escapeHtml(badgeCls)}">${escapeHtml(s.label)}</span>`;
             }).join(' ');
           }
         }
 
         return `
           <div class="user-search-row flex items-center justify-between p-2.5 rounded-lg border cursor-pointer transition select-none ${
-            isHighlighted
+            escapeHtml(isHighlighted
               ? 'bg-blue-100/90 border-blue-500 shadow-md ring-2 ring-blue-300'
               : isSelected
                 ? 'bg-blue-50/70 border-blue-400 shadow-sm'
-                : 'bg-white border-slate-200 hover:bg-slate-50 hover:border-slate-300 shadow-sm'
-          }" onclick="selectUserFromSearch('${u.id}')" data-index="${idx}" data-user-id="${u.id}">
+                : 'bg-white border-slate-200 hover:bg-slate-50 hover:border-slate-300 shadow-sm')
+          }" onclick="selectUserFromSearch('${jsArg(u.id)}')" data-index="${escapeHtml(idx)}" data-user-id="${escapeHtml(u.id)}">
             <div class="flex items-center gap-3">
               <div class="w-7 h-7 rounded-full ${isSelected ? 'bg-blue-600 text-white' : 'bg-slate-200 text-slate-700'} flex items-center justify-center font-bold text-xs shrink-0">
-                ${idx + 1}
+                ${escapeHtml(idx + 1)}
               </div>
               <div>
                 <div class="flex items-center gap-2 flex-wrap">
@@ -6423,15 +6423,15 @@
                   ${slotBadgesHtml ? `<span class="flex items-center gap-1 ml-1">${slotBadgesHtml}</span>` : ''}
                 </div>
                 <div class="flex items-center gap-3 mt-0.5 text-xs text-slate-500 font-mono">
-                  <span>被保険者: ${format10DigitId(u.id)}</span>
+                  <span>被保険者: ${escapeHtml(format10DigitId(u.id))}</span>
                   ${u.room ? `<span class="font-sans text-slate-600">居室: <strong>${escapeUserSearchHtml(u.room)}</strong></span>` : ''}
-                  ${u.oralTrainingCount ? `<span class="text-teal-700 font-bold font-sans">👄口腔(${u.oralTrainingCount}回)</span>` : ''}
+                  ${u.oralTrainingCount ? `<span class="text-teal-700 font-bold font-sans">👄口腔(${escapeHtml(u.oralTrainingCount)}回)</span>` : ''}
                 </div>
               </div>
             </div>
             <div class="flex items-center gap-2 text-right">
-              <span class="px-2 py-0.5 text-xs font-bold rounded border ${careBadgeColor}">${u.careLevel || '-'}</span>
-              <span class="px-1.5 py-0.5 text-xs font-semibold bg-slate-100 text-slate-700 rounded border border-slate-200">${u.ratio || '1割'}</span>
+              <span class="px-2 py-0.5 text-xs font-bold rounded border ${escapeHtml(careBadgeColor)}">${escapeHtml(u.careLevel || '-')}</span>
+              <span class="px-1.5 py-0.5 text-xs font-semibold bg-slate-100 text-slate-700 rounded border border-slate-200">${escapeHtml(u.ratio || '1割')}</span>
             </div>
           </div>
         `;
@@ -6541,16 +6541,16 @@
         const isChecked = activeUserIds.some(id => format10DigitId(id) === format10DigitId(u.id));
         const tr = document.createElement('tr');
         const dischargeNote = (u.isDischarged) 
-          ? ` <span class="bg-rose-100 text-rose-800 text-[10px] px-1 py-0.2 rounded font-bold ml-1">🚪 退所済(${u.dischargedAt || '利用終了'})</span>` 
+          ? ` <span class="bg-rose-100 text-rose-800 text-[10px] px-1 py-0.2 rounded font-bold ml-1">🚪 退所済(${escapeHtml(u.dischargedAt || '利用終了')})</span>` 
           : '';
         tr.innerHTML = `
           <td class="text-center">
-            <input type="checkbox" class="user-active-chk cursor-pointer" value="${u.id}" ${isChecked ? 'checked' : ''}>
+            <input type="checkbox" class="user-active-chk cursor-pointer" value="${escapeHtml(u.id)}" ${isChecked ? 'checked' : ''}>
           </td>
-          <td class="font-bold font-mono text-slate-700">${format10DigitId(u.id)}</td>
-          <td class="font-bold text-slate-900">${u.name}${dischargeNote}</td>
-          <td><span class="badge badge-warning font-bold">${u.careLevel || '-'}</span></td>
-          <td><span class="font-bold text-slate-800">${u.ratio || '1割'}</span></td>
+          <td class="font-bold font-mono text-slate-700">${escapeHtml(format10DigitId(u.id))}</td>
+          <td class="font-bold text-slate-900">${escapeHtml(u.name)}${dischargeNote}</td>
+          <td><span class="badge badge-warning font-bold">${escapeHtml(u.careLevel || '-')}</span></td>
+          <td><span class="font-bold text-slate-800">${escapeHtml(u.ratio || '1割')}</span></td>
         `;
         tbody.appendChild(tr);
       });
@@ -7008,13 +7008,13 @@
           if (careInfo.isYoushien) {
             const jigyouLabel = careInfo.isJigyou ? `訓練: 対象外(事業対象/${careInfo.levelName})` : '訓練: 対象外(要支援)';
             trainingHTML = `
-              <div class="text-[10px] text-slate-400 font-bold py-1 bg-slate-50 rounded text-center border border-slate-200 mt-1">${jigyouLabel}</div>
-              <input type="hidden" id="train_${d}" value="なし">
+              <div class="text-[10px] text-slate-400 font-bold py-1 bg-slate-50 rounded text-center border border-slate-200 mt-1">${escapeHtml(jigyouLabel)}</div>
+              <input type="hidden" id="train_${escapeHtml(d)}" value="なし">
             `;
           } else {
             trainingHTML = `
               <label class="font-bold text-slate-700">機能訓練:</label>
-              <select id="train_${d}" class="form-control text-[11px] p-1 h-7" onchange="updateLiveUserRecordSummary()">
+              <select id="train_${escapeHtml(d)}" class="form-control text-[11px] p-1 h-7" onchange="updateLiveUserRecordSummary()">
                 <option value="なし" ${trainVal === 'なし' ? 'selected' : ''}>なし</option>
                 <option value="イ" ${trainVal === 'イ' ? 'selected' : ''}>個別訓練Ⅰイ (56u)</option>
                 <option value="ロ" ${trainVal === 'ロ' ? 'selected' : ''}>個別訓練Ⅰロ (76u)</option>
@@ -7026,14 +7026,14 @@
 
           card.innerHTML = `
             <div class="day-number">
-              <span>${d}日</span>
-              <span class="day-status-badge status-${statusClass}" onclick="cycleDayServiceStatus(${d})">${dayStatus}</span>
+              <span>${escapeHtml(d)}日</span>
+              <span class="day-status-badge status-${escapeHtml(statusClass)}" onclick="cycleDayServiceStatus(${jsArg(d)})">${escapeHtml(dayStatus)}</span>
             </div>
             <div class="flex flex-col gap-1 text-[11px] mt-1">
               ${trainingHTML}
               <div class="flex gap-2 mt-1 items-center">
-                <label class="flex items-center gap-1 cursor-pointer" title="送迎(迎) オフ時は送迎減算-47u"><input type="checkbox" id="pick_${d}" ${pickUp ? 'checked' : ''} onchange="updateLiveUserRecordSummary()"> 迎</label>
-                <label class="flex items-center gap-1 cursor-pointer" title="送迎(送) オフ時は送迎減算-47u"><input type="checkbox" id="drop_${d}" ${dropOff ? 'checked' : ''} onchange="updateLiveUserRecordSummary()"> 送</label>
+                <label class="flex items-center gap-1 cursor-pointer" title="送迎(迎) オフ時は送迎減算-47u"><input type="checkbox" id="pick_${escapeHtml(d)}" ${pickUp ? 'checked' : ''} onchange="updateLiveUserRecordSummary()"> 迎</label>
+                <label class="flex items-center gap-1 cursor-pointer" title="送迎(送) オフ時は送迎減算-47u"><input type="checkbox" id="drop_${escapeHtml(d)}" ${dropOff ? 'checked' : ''} onchange="updateLiveUserRecordSummary()"> 送</label>
                 ${transportNotice}
               </div>
             </div>
@@ -7052,13 +7052,13 @@
             bottomSection = `
               <div class="mt-auto pt-1 border-t border-slate-100 flex items-center justify-between gap-1 flex-wrap text-[10px]">
                 <label class="flex items-center gap-0.5 cursor-pointer text-amber-800 font-bold" title="入院時費用加算 (246単位/日)">
-                  <input type="checkbox" id="hosp_${d}" ${hospitalChecked ? 'checked' : ''} onchange="updateLiveUserRecordSummary()"> 入院
+                  <input type="checkbox" id="hosp_${escapeHtml(d)}" ${hospitalChecked ? 'checked' : ''} onchange="updateLiveUserRecordSummary()"> 入院
                 </label>
                 <label class="flex items-center gap-0.5 cursor-pointer text-indigo-800 font-bold" title="初期加算 (30単位/日)">
-                  <input type="checkbox" id="initial_${d}" ${initialChecked ? 'checked' : ''} onchange="updateLiveUserRecordSummary()"> 初期
+                  <input type="checkbox" id="initial_${escapeHtml(d)}" ${initialChecked ? 'checked' : ''} onchange="updateLiveUserRecordSummary()"> 初期
                 </label>
                 <label class="flex items-center gap-0.5 cursor-pointer text-emerald-800 font-bold" title="ペースト食 (朝500/昼665/夕630)">
-                  <input type="checkbox" id="paste_${d}" ${pasteChecked ? 'checked' : ''} onchange="updateLiveUserRecordSummary()"> ペースト
+                  <input type="checkbox" id="paste_${escapeHtml(d)}" ${pasteChecked ? 'checked' : ''} onchange="updateLiveUserRecordSummary()"> ペースト
                 </label>
               </div>
             `;
@@ -7067,7 +7067,7 @@
             bottomSection = `
               <div class="mt-auto pt-1 border-t border-slate-100 flex items-center justify-end">
                 <label class="text-[10px] text-blue-800 font-bold flex items-center gap-0.5 cursor-pointer">
-                  <input type="checkbox" id="link_${d}" ${linkChecked ? 'checked' : ''} onchange="updateLiveUserRecordSummary()"> 連携
+                  <input type="checkbox" id="link_${escapeHtml(d)}" ${linkChecked ? 'checked' : ''} onchange="updateLiveUserRecordSummary()"> 連携
                 </label>
               </div>
             `;
@@ -7077,12 +7077,12 @@
             bottomSection = `
               <div class="mt-auto pt-1 border-t border-slate-100 flex items-center justify-between gap-1 flex-wrap text-[10px]">
                 <label class="flex items-center gap-0.5 cursor-pointer text-slate-700 font-bold" title="個別機能訓練加算 (56u/日)">
-                  <input type="checkbox" id="shortTrain_${d}" ${shortTrainChecked ? 'checked' : ''} onchange="updateLiveUserRecordSummary()"> 訓練
+                  <input type="checkbox" id="shortTrain_${escapeHtml(d)}" ${shortTrainChecked ? 'checked' : ''} onchange="updateLiveUserRecordSummary()"> 訓練
                 </label>
                 <label class="flex items-center gap-0.5 cursor-pointer text-blue-700 font-bold" title="送迎加算 (184u/片道)">
-                  <input type="checkbox" id="shortTransport_${d}" ${shortTransportChecked ? 'checked' : ''} onchange="updateLiveUserRecordSummary()"> 送迎
+                  <input type="checkbox" id="shortTransport_${escapeHtml(d)}" ${shortTransportChecked ? 'checked' : ''} onchange="updateLiveUserRecordSummary()"> 送迎
                 </label>
-                <select id="room_${d}" class="text-[10px] p-0.5 border rounded bg-white font-medium" onchange="updateLiveUserRecordSummary()">
+                <select id="room_${escapeHtml(d)}" class="text-[10px] p-0.5 border rounded bg-white font-medium" onchange="updateLiveUserRecordSummary()">
                   <option value="private_toilet" ${(roomVal === 'private_toilet' || roomVal === 'private') ? 'selected' : ''}>個室（ト有）</option>
                   <option value="private_no_toilet" ${roomVal === 'private_no_toilet' ? 'selected' : ''}>個室（ト無）</option>
                   <option value="multi" ${roomVal === 'multi' ? 'selected' : ''}>多床室</option>
@@ -7093,13 +7093,13 @@
 
           card.innerHTML = `
             <div class="day-number">
-              <span>${d}日</span>
-              <span class="day-status-badge status-${statusClass}" onclick="cycleDayStatus(${d})">${dayStatus}</span>
+              <span>${escapeHtml(d)}日</span>
+              <span class="day-status-badge status-${escapeHtml(statusClass)}" onclick="cycleDayStatus(${jsArg(d)})">${escapeHtml(dayStatus)}</span>
             </div>
             <div class="meal-checkboxes">
-              <label><input type="checkbox" id="bf_${d}" ${bfChecked ? 'checked' : ''} onchange="updateLiveUserRecordSummary()"> 朝食</label>
-              <label><input type="checkbox" id="ln_${d}" ${lnChecked ? 'checked' : ''} onchange="updateLiveUserRecordSummary()"> 昼食</label>
-              <label><input type="checkbox" id="dn_${d}" ${dnChecked ? 'checked' : ''} onchange="updateLiveUserRecordSummary()"> 夕食</label>
+              <label><input type="checkbox" id="bf_${escapeHtml(d)}" ${bfChecked ? 'checked' : ''} onchange="updateLiveUserRecordSummary()"> 朝食</label>
+              <label><input type="checkbox" id="ln_${escapeHtml(d)}" ${lnChecked ? 'checked' : ''} onchange="updateLiveUserRecordSummary()"> 昼食</label>
+              <label><input type="checkbox" id="dn_${escapeHtml(d)}" ${dnChecked ? 'checked' : ''} onchange="updateLiveUserRecordSummary()"> 夕食</label>
             </div>
             ${bottomSection}
           `;
@@ -7638,7 +7638,7 @@
         const stageStr = stageMap[user.foodLimitStage || 'none'] || '第4段階';
         careInfoDisplay = `${careInfo.levelName} (${user.ratio}・${stageStr})`;
       }
-      document.getElementById('userCareLevelInfo').innerHTML = `${careInfoDisplay}${exemptTag}${pendingTag}`;
+      document.getElementById('userCareLevelInfo').innerHTML = `${escapeHtml(careInfoDisplay)}${exemptTag}${pendingTag}`;
       document.getElementById('userCalcUnits').innerHTML = limitInfo.excessUnits > 0
         ? `${formatNumber(units)} 単位 <span class="text-rose-600 text-xs font-bold">⚠️支給限度額(${formatNumber(limitInfo.limitUnits)}単位)超過 ${formatNumber(limitInfo.excessUnits)}単位は全額自費</span>`
         : `${formatNumber(units)} 単位`;
@@ -7711,11 +7711,11 @@
               <div class="flex justify-between items-center">
                 <div>
                   <span class="text-xs text-blue-600 font-bold">対象者</span>
-                  <p class="font-bold text-sm text-slate-900">${user ? user.name : '-'} <span class="text-xs font-normal text-slate-600">(${fac.name})</span></p>
+                  <p class="font-bold text-sm text-slate-900">${escapeHtml(user ? user.name : '-')} <span class="text-xs font-normal text-slate-600">(${escapeHtml(fac.name)})</span></p>
                 </div>
                 <div class="text-right">
                   <span class="text-xs text-blue-600 font-bold">認定・負担割合</span>
-                  <p class="font-bold text-sm text-slate-900">${careInfo.levelName} (${ratioStr})</p>
+                  <p class="font-bold text-sm text-slate-900">${escapeHtml(careInfo.levelName)} (${escapeHtml(ratioStr)})</p>
                 </div>
               </div>
             </div>
@@ -7736,8 +7736,8 @@
               </thead>
               <tbody>
                 <tr>
-                  <td class="border border-slate-300 p-2 font-semibold text-slate-700">基本報酬 (${careInfo.levelName})</td>
-                  <td class="border border-slate-300 p-2 text-center text-slate-500">@${careInfo.dailyRate} 単位 × 0 日 (未利用)</td>
+                  <td class="border border-slate-300 p-2 font-semibold text-slate-700">基本報酬 (${escapeHtml(careInfo.levelName)})</td>
+                  <td class="border border-slate-300 p-2 text-center text-slate-500">@${escapeHtml(careInfo.dailyRate)} 単位 × 0 日 (未利用)</td>
                   <td class="border border-slate-300 p-2 text-right font-mono font-bold">0 u</td>
                 </tr>
                 <tr>
@@ -7947,7 +7947,7 @@
         } else if (item.type === 'percent') {
           const pVal = normalizePercentValue(item.percent || 0);
           percentRate += pVal;
-          percentAdditions.push(`${item.name} (${pVal > 0 ? '+' : ''}${pVal}%)`);
+          percentAdditions.push(`${escapeHtml(item.name)} (${pVal > 0 ? '+' : ''}${escapeHtml(pVal)}%)`);
         }
       });
 
@@ -7977,8 +7977,8 @@
 
       let detailTableRows = detailLines.map(line => `
         <tr>
-          <td class="border border-slate-300 p-2 font-semibold text-slate-800">${line.name}</td>
-          <td class="border border-slate-300 p-2 text-center text-slate-600">${line.formula}</td>
+          <td class="border border-slate-300 p-2 font-semibold text-slate-800">${escapeHtml(line.name)}</td>
+          <td class="border border-slate-300 p-2 text-center text-slate-600">${escapeHtml(line.formula)}</td>
           <td class="border border-slate-300 p-2 text-right font-mono font-bold">${formatNumber(line.units)} u</td>
         </tr>
       `).join('');
@@ -8004,11 +8004,11 @@
             <div class="flex justify-between items-center">
               <div>
                 <span class="text-xs text-blue-600 font-bold">対象者</span>
-                <p class="font-bold text-sm text-slate-900">${user ? user.name : '-'} <span class="text-xs font-normal text-slate-600">(${fac.name})</span>${isExempt ? ' <span class="bg-amber-100 text-amber-900 border border-amber-300 text-[11px] px-2 py-0.5 rounded font-bold ml-2">🛡️ 減免対象（生保・災害免除等）</span>' : ''}</p>
+                <p class="font-bold text-sm text-slate-900">${escapeHtml(user ? user.name : '-')} <span class="text-xs font-normal text-slate-600">(${escapeHtml(fac.name)})</span>${isExempt ? ' <span class="bg-amber-100 text-amber-900 border border-amber-300 text-[11px] px-2 py-0.5 rounded font-bold ml-2">🛡️ 減免対象（生保・災害免除等）</span>' : ''}</p>
               </div>
               <div class="text-right">
                 <span class="text-xs text-blue-600 font-bold">認定・負担割合</span>
-                <p class="font-bold text-sm text-slate-900">${careInfo.levelName} (${ratioStr})</p>
+                <p class="font-bold text-sm text-slate-900">${escapeHtml(careInfo.levelName)} (${escapeHtml(ratioStr)})</p>
               </div>
             </div>
           </div>
@@ -8032,15 +8032,15 @@
 
           <div class="bg-slate-50 p-3 rounded-lg border border-slate-200 space-y-1.5 text-xs">
             <div class="flex justify-between border-b border-slate-200 pb-1">
-              <span class="text-slate-600">介護報酬総額 (単位数 × 単価${unitRate}円):</span>
+              <span class="text-slate-600">介護報酬総額 (単位数 × 単価${escapeHtml(unitRate)}円):</span>
               <strong class="font-mono text-slate-900">¥${formatNumber(totalAmount100)}</strong>
             </div>
             <div class="flex justify-between border-b border-slate-200 pb-1">
-              <span class="text-blue-700 font-bold">${isExempt ? '国保連・県請求額 (減免適用: 10割全額請求):' : `国保連介護給付費請求額 (保険受給分 ${(100 - ratioNum * 100).toFixed(0)}%):`}</span>
+              <span class="text-blue-700 font-bold">${escapeHtml(isExempt ? '国保連・県請求額 (減免適用: 10割全額請求):' : `国保連介護給付費請求額 (保険受給分 ${(100 - ratioNum * 100).toFixed(0)}%):`)}</span>
               <strong class="font-mono text-blue-800 font-bold">¥${formatNumber(effectiveBenefit)}</strong>
             </div>
             <div class="flex justify-between">
-              <span class="text-emerald-700 font-bold">${isExempt ? '利用者自己負担額 (減免適用: 本人請求なし):' : `利用者自己負担額 (${ratioStr}分):`}</span>
+              <span class="text-emerald-700 font-bold">${escapeHtml(isExempt ? '利用者自己負担額 (減免適用: 本人請求なし):' : `利用者自己負担額 (${ratioStr}分):`)}</span>
               <strong class="font-mono text-emerald-800 text-sm font-bold">¥${formatNumber(effectiveUserCopay)}</strong>
             </div>
           </div>
@@ -8166,8 +8166,8 @@
 
         modalContent.innerHTML = `
           <div class="bg-amber-50 p-3 rounded border border-amber-200 mb-3">
-            <p>対象者: <strong>${user ? user.name : '-'}</strong> (${fac.name})</p>
-            <p class="text-xs text-amber-800 font-bold mt-1">有料老人ホーム 自費請求明細内訳 (契約日数: ${contractDays}日 [利用:${useDays}日 / 入院・外出:${hospitalDays}日] / 空室:${vacantDays}日)</p>
+            <p>対象者: <strong>${escapeHtml(user ? user.name : '-')}</strong> (${escapeHtml(fac.name)})</p>
+            <p class="text-xs text-amber-800 font-bold mt-1">有料老人ホーム 自費請求明細内訳 (契約日数: ${escapeHtml(contractDays)}日 [利用:${escapeHtml(useDays)}日 / 入院・外出:${escapeHtml(hospitalDays)}日] / 空室:${escapeHtml(vacantDays)}日)</p>
           </div>
           <table class="w-full text-xs border-collapse border border-slate-300 mb-2">
             <thead>
@@ -8180,43 +8180,43 @@
             <tbody>
               <tr>
                 <td class="border border-slate-300 p-2 font-bold">居住費（家賃）</td>
-                <td class="border border-slate-300 p-2 text-center">${isProrated ? `@¥${formatNumber(rentDaily)}/日 × 契約${contractDays}日 <span class="text-blue-700 font-bold">(月額¥${formatNumber(rentVal)} ÷ 30日日割り)</span>` : `月額満額 ¥${formatNumber(rentVal)}`}</td>
+                <td class="border border-slate-300 p-2 text-center">${isProrated ? `@¥${formatNumber(rentDaily)}/日 × 契約${escapeHtml(contractDays)}日 <span class="text-blue-700 font-bold">(月額¥${formatNumber(rentVal)} ÷ 30日日割り)</span>` : `月額満額 ¥${formatNumber(rentVal)}`}</td>
                 <td class="border border-slate-300 p-2 text-right font-semibold">¥${formatNumber(calculatedRent)}</td>
               </tr>
               <tr>
                 <td class="border border-slate-300 p-2 font-bold">水光熱費</td>
-                <td class="border border-slate-300 p-2 text-center">${isProrated ? `@¥${utilDailyDisp}/日 × 契約${contractDays}日 <span class="text-blue-700 font-bold">(月額¥${formatNumber(utilVal)} ÷ 30日日割り)</span>` : `月額満額 ¥${formatNumber(utilVal)}`}</td>
+                <td class="border border-slate-300 p-2 text-center">${isProrated ? `@¥${escapeHtml(utilDailyDisp)}/日 × 契約${escapeHtml(contractDays)}日 <span class="text-blue-700 font-bold">(月額¥${formatNumber(utilVal)} ÷ 30日日割り)</span>` : `月額満額 ¥${formatNumber(utilVal)}`}</td>
                 <td class="border border-slate-300 p-2 text-right font-semibold">¥${formatNumber(calculatedUtil)}</td>
               </tr>
               <tr>
                 <td class="border border-slate-300 p-2 font-bold">管理費</td>
-                <td class="border border-slate-300 p-2 text-center">${isProrated ? `@¥${formatNumber(adminDaily)}/日 × 契約${contractDays}日 <span class="text-blue-700 font-bold">(月額¥${formatNumber(adminVal)} ÷ 30日日割り)</span>` : `月額満額 ¥${formatNumber(adminVal)}`}</td>
+                <td class="border border-slate-300 p-2 text-center">${isProrated ? `@¥${formatNumber(adminDaily)}/日 × 契約${escapeHtml(contractDays)}日 <span class="text-blue-700 font-bold">(月額¥${formatNumber(adminVal)} ÷ 30日日割り)</span>` : `月額満額 ¥${formatNumber(adminVal)}`}</td>
                 <td class="border border-slate-300 p-2 text-right font-semibold">¥${formatNumber(calculatedAdmin)}</td>
               </tr>
               <tr>
                 <td class="border border-slate-300 p-2 font-bold">朝食代</td>
-                <td class="border border-slate-300 p-2 text-center">@¥${formatNumber(bfPrice)} × ${bfCount}回 (実食分)</td>
+                <td class="border border-slate-300 p-2 text-center">@¥${formatNumber(bfPrice)} × ${escapeHtml(bfCount)}回 (実食分)</td>
                 <td class="border border-slate-300 p-2 text-right font-semibold">¥${formatNumber(bfTotal)}</td>
               </tr>
               <tr>
                 <td class="border border-slate-300 p-2 font-bold">昼食代</td>
-                <td class="border border-slate-300 p-2 text-center">@¥${formatNumber(lnPrice)} × ${lnCount}回 (実食分)</td>
+                <td class="border border-slate-300 p-2 text-center">@¥${formatNumber(lnPrice)} × ${escapeHtml(lnCount)}回 (実食分)</td>
                 <td class="border border-slate-300 p-2 text-right font-semibold">¥${formatNumber(lnTotal)}</td>
               </tr>
               <tr>
                 <td class="border border-slate-300 p-2 font-bold">夕食代</td>
-                <td class="border border-slate-300 p-2 text-center">@¥${formatNumber(dnPrice)} × ${dnCount}回 (実食分)</td>
+                <td class="border border-slate-300 p-2 text-center">@¥${formatNumber(dnPrice)} × ${escapeHtml(dnCount)}回 (実食分)</td>
                 <td class="border border-slate-300 p-2 text-right font-semibold">¥${formatNumber(dnTotal)}</td>
               </tr>
               ${diaperCost > 0 ? `<tr><td class="border border-slate-300 p-2 font-bold">オムツ代</td><td class="border border-slate-300 p-2 text-center">実費登録額</td><td class="border border-slate-300 p-2 text-right font-semibold">¥${formatNumber(diaperCost)}</td></tr>` : ''}
               ${rentalCost > 0 ? `<tr><td class="border border-slate-300 p-2 font-bold">自費レンタル代</td><td class="border border-slate-300 p-2 text-center">実費登録額</td><td class="border border-slate-300 p-2 text-right font-semibold">¥${formatNumber(rentalCost)}</td></tr>` : ''}
-              ${snackTotal > 0 ? `<tr><td class="border border-slate-300 p-2 font-bold">おやつ代</td><td class="border border-slate-300 p-2 text-center">@¥86 × ${lnCount}回 (昼食連動)</td><td class="border border-slate-300 p-2 text-right font-semibold">¥${formatNumber(snackTotal)}</td></tr>` : ''}
-              ${tvTotal > 0 ? `<tr><td class="border border-slate-300 p-2 font-bold">テレビ持込料</td><td class="border border-slate-300 p-2 text-center">@¥80 × ${tvQty}${numOrNull('selfTvDays') == null ? '日 (利用日数 ※外泊・入院除く)' : '回'}</td><td class="border border-slate-300 p-2 text-right font-semibold">¥${formatNumber(tvTotal)}</td></tr>` : ''}
-              ${fridgeTotal > 0 ? `<tr><td class="border border-slate-300 p-2 font-bold">冷蔵庫持込料</td><td class="border border-slate-300 p-2 text-center">@¥50 × ${fridgeQty}${numOrNull('selfFridgeDays') == null ? '日 (利用日数 ※外泊・入院除く)' : '回'}</td><td class="border border-slate-300 p-2 text-right font-semibold">¥${formatNumber(fridgeTotal)}</td></tr>` : ''}
-              ${beddingTotal > 0 ? `<tr><td class="border border-slate-300 p-2 font-bold">寝具リース代</td><td class="border border-slate-300 p-2 text-center">@¥30 × ${beddingQty}${numOrNull('selfBeddingDays') == null ? '日 (利用日数 ※外泊・入院除く)' : '回'}</td><td class="border border-slate-300 p-2 text-right font-semibold">¥${formatNumber(beddingTotal)}</td></tr>` : ''}
+              ${snackTotal > 0 ? `<tr><td class="border border-slate-300 p-2 font-bold">おやつ代</td><td class="border border-slate-300 p-2 text-center">@¥86 × ${escapeHtml(lnCount)}回 (昼食連動)</td><td class="border border-slate-300 p-2 text-right font-semibold">¥${formatNumber(snackTotal)}</td></tr>` : ''}
+              ${tvTotal > 0 ? `<tr><td class="border border-slate-300 p-2 font-bold">テレビ持込料</td><td class="border border-slate-300 p-2 text-center">@¥80 × ${escapeHtml(tvQty)}${numOrNull('selfTvDays') == null ? '日 (利用日数 ※外泊・入院除く)' : '回'}</td><td class="border border-slate-300 p-2 text-right font-semibold">¥${formatNumber(tvTotal)}</td></tr>` : ''}
+              ${fridgeTotal > 0 ? `<tr><td class="border border-slate-300 p-2 font-bold">冷蔵庫持込料</td><td class="border border-slate-300 p-2 text-center">@¥50 × ${escapeHtml(fridgeQty)}${numOrNull('selfFridgeDays') == null ? '日 (利用日数 ※外泊・入院除く)' : '回'}</td><td class="border border-slate-300 p-2 text-right font-semibold">¥${formatNumber(fridgeTotal)}</td></tr>` : ''}
+              ${beddingTotal > 0 ? `<tr><td class="border border-slate-300 p-2 font-bold">寝具リース代</td><td class="border border-slate-300 p-2 text-center">@¥30 × ${escapeHtml(beddingQty)}${numOrNull('selfBeddingDays') == null ? '日 (利用日数 ※外泊・入院除く)' : '回'}</td><td class="border border-slate-300 p-2 text-right font-semibold">¥${formatNumber(beddingTotal)}</td></tr>` : ''}
               ${haircutTotal > 0 ? `<tr><td class="border border-slate-300 p-2 font-bold">理美容 (カット)</td><td class="border border-slate-300 p-2 text-center">定額</td><td class="border border-slate-300 p-2 text-right font-semibold">¥${formatNumber(haircutTotal)}</td></tr>` : ''}
               ${hairColorTotal > 0 ? `<tr><td class="border border-slate-300 p-2 font-bold">理美容 (カラー)</td><td class="border border-slate-300 p-2 text-center">定額</td><td class="border border-slate-300 p-2 text-right font-semibold">¥${formatNumber(hairColorTotal)}</td></tr>` : ''}
-              ${bathExtraTotal > 0 ? `<tr><td class="border border-slate-300 p-2 font-bold">規定外入浴料</td><td class="border border-slate-300 p-2 text-center">10回超過分 @¥500 × ${bathCount - 10}回</td><td class="border border-slate-300 p-2 text-right font-semibold">¥${formatNumber(bathExtraTotal)}</td></tr>` : ''}
+              ${bathExtraTotal > 0 ? `<tr><td class="border border-slate-300 p-2 font-bold">規定外入浴料</td><td class="border border-slate-300 p-2 text-center">10回超過分 @¥500 × ${escapeHtml(bathCount - 10)}回</td><td class="border border-slate-300 p-2 text-right font-semibold">¥${formatNumber(bathExtraTotal)}</td></tr>` : ''}
               ${initialFeeTotal > 0 ? `<tr class="bg-amber-50 font-bold"><td class="border border-slate-300 p-2 text-amber-900">🏠 入所一時金</td><td class="border border-slate-300 p-2 text-center text-amber-800">新規入居時一時金</td><td class="border border-slate-300 p-2 text-right font-semibold text-amber-900">¥${formatNumber(initialFeeTotal)}</td></tr>` : ''}
               ${familyLunchCost > 0 ? `<tr><td class="border border-slate-300 p-2 font-bold">家族昼食代</td><td class="border border-slate-300 p-2 text-center">直接登録額</td><td class="border border-slate-300 p-2 text-right font-semibold">¥${formatNumber(familyLunchCost)}</td></tr>` : ''}
               <tr class="bg-amber-100 font-bold">
@@ -8286,8 +8286,8 @@
 
         modalContent.innerHTML = `
           <div class="bg-amber-50 p-3 rounded border border-amber-200 mb-3">
-            <p>対象者: <strong>${user ? user.name : '-'}</strong> (${fac.name})</p>
-            <p class="text-xs text-amber-800 font-bold mt-1">グループホーム 自費計算内訳 (契約日数: ${contractDays}日 [利用:${useDays}日 / 入院・外出:${hospitalDays}日])</p>
+            <p>対象者: <strong>${escapeHtml(user ? user.name : '-')}</strong> (${escapeHtml(fac.name)})</p>
+            <p class="text-xs text-amber-800 font-bold mt-1">グループホーム 自費計算内訳 (契約日数: ${escapeHtml(contractDays)}日 [利用:${escapeHtml(useDays)}日 / 入院・外出:${escapeHtml(hospitalDays)}日])</p>
           </div>
           <table class="w-full text-xs border-collapse border border-slate-300">
             <thead>
@@ -8300,29 +8300,29 @@
             <tbody>
               <tr>
                 <td class="border border-slate-300 p-2 font-bold">居室費 (日額)</td>
-                <td class="border border-slate-300 p-2 text-center">@¥${formatNumber(rentVal)} × ${contractDays}日 (入院・外出含む契約日数)</td>
+                <td class="border border-slate-300 p-2 text-center">@¥${formatNumber(rentVal)} × ${escapeHtml(contractDays)}日 (入院・外出含む契約日数)</td>
                 <td class="border border-slate-300 p-2 text-right font-semibold">¥${formatNumber(rentTotal)}</td>
               </tr>
               <tr>
                 <td class="border border-slate-300 p-2 font-bold">生活関連費 (日額)</td>
-                <td class="border border-slate-300 p-2 text-center">@¥${formatNumber(utilVal)} × ${contractDays}日 (入院・外出含む契約日数)</td>
+                <td class="border border-slate-300 p-2 text-center">@¥${formatNumber(utilVal)} × ${escapeHtml(contractDays)}日 (入院・外出含む契約日数)</td>
                 <td class="border border-slate-300 p-2 text-right font-semibold">¥${formatNumber(utilTotal)}</td>
               </tr>
               ${(normalBfCount > 0 || normalLnCount > 0 || normalDnCount > 0) ? `
-                <tr><td class="border border-slate-300 p-2 font-bold" colspan="3" style="background:#f1f5f9;">🍚 普通食 (朝@¥${bfPrice} / 昼@¥${lnPrice} / 夕@¥${dnPrice})</td></tr>
-                ${normalBfCount > 0 ? `<tr><td class="border border-slate-300 p-2 pl-4">朝食 (普通)</td><td class="border border-slate-300 p-2 text-center">@¥${formatNumber(bfPrice)} × ${normalBfCount}回</td><td class="border border-slate-300 p-2 text-right font-semibold">¥${formatNumber(normalBfTotal)}</td></tr>` : ''}
-                ${normalLnCount > 0 ? `<tr><td class="border border-slate-300 p-2 pl-4">昼食 (普通)</td><td class="border border-slate-300 p-2 text-center">@¥${formatNumber(lnPrice)} × ${normalLnCount}回</td><td class="border border-slate-300 p-2 text-right font-semibold">¥${formatNumber(normalLnTotal)}</td></tr>` : ''}
-                ${normalDnCount > 0 ? `<tr><td class="border border-slate-300 p-2 pl-4">夕食 (普通)</td><td class="border border-slate-300 p-2 text-center">@¥${formatNumber(dnPrice)} × ${normalDnCount}回</td><td class="border border-slate-300 p-2 text-right font-semibold">¥${formatNumber(normalDnTotal)}</td></tr>` : ''}
+                <tr><td class="border border-slate-300 p-2 font-bold" colspan="3" style="background:#f1f5f9;">🍚 普通食 (朝@¥${escapeHtml(bfPrice)} / 昼@¥${escapeHtml(lnPrice)} / 夕@¥${escapeHtml(dnPrice)})</td></tr>
+                ${normalBfCount > 0 ? `<tr><td class="border border-slate-300 p-2 pl-4">朝食 (普通)</td><td class="border border-slate-300 p-2 text-center">@¥${formatNumber(bfPrice)} × ${escapeHtml(normalBfCount)}回</td><td class="border border-slate-300 p-2 text-right font-semibold">¥${formatNumber(normalBfTotal)}</td></tr>` : ''}
+                ${normalLnCount > 0 ? `<tr><td class="border border-slate-300 p-2 pl-4">昼食 (普通)</td><td class="border border-slate-300 p-2 text-center">@¥${formatNumber(lnPrice)} × ${escapeHtml(normalLnCount)}回</td><td class="border border-slate-300 p-2 text-right font-semibold">¥${formatNumber(normalLnTotal)}</td></tr>` : ''}
+                ${normalDnCount > 0 ? `<tr><td class="border border-slate-300 p-2 pl-4">夕食 (普通)</td><td class="border border-slate-300 p-2 text-center">@¥${formatNumber(dnPrice)} × ${escapeHtml(normalDnCount)}回</td><td class="border border-slate-300 p-2 text-right font-semibold">¥${formatNumber(normalDnTotal)}</td></tr>` : ''}
               ` : ''}
               ${(pasteBfCount > 0 || pasteLnCount > 0 || pasteDnCount > 0) ? `
                 <tr><td class="border border-slate-300 p-2 font-bold text-emerald-800" colspan="3" style="background:#ecfdf5;">🥣 ペースト食 (朝@¥500 / 昼@¥665 / 夕@¥630)</td></tr>
-                ${pasteBfCount > 0 ? `<tr><td class="border border-slate-300 p-2 pl-4 text-emerald-900">朝食 (ペースト)</td><td class="border border-slate-300 p-2 text-center">@¥500 × ${pasteBfCount}回</td><td class="border border-slate-300 p-2 text-right font-semibold">¥${formatNumber(pasteBfTotal)}</td></tr>` : ''}
-                ${pasteLnCount > 0 ? `<tr><td class="border border-slate-300 p-2 pl-4 text-emerald-900">昼食 (ペースト)</td><td class="border border-slate-300 p-2 text-center">@¥665 × ${pasteLnCount}回</td><td class="border border-slate-300 p-2 text-right font-semibold">¥${formatNumber(pasteLnTotal)}</td></tr>` : ''}
-                ${pasteDnCount > 0 ? `<tr><td class="border border-slate-300 p-2 pl-4 text-emerald-900">夕食 (ペースト)</td><td class="border border-slate-300 p-2 text-center">@¥630 × ${pasteDnCount}回</td><td class="border border-slate-300 p-2 text-right font-semibold">¥${formatNumber(pasteDnTotal)}</td></tr>` : ''}
+                ${pasteBfCount > 0 ? `<tr><td class="border border-slate-300 p-2 pl-4 text-emerald-900">朝食 (ペースト)</td><td class="border border-slate-300 p-2 text-center">@¥500 × ${escapeHtml(pasteBfCount)}回</td><td class="border border-slate-300 p-2 text-right font-semibold">¥${formatNumber(pasteBfTotal)}</td></tr>` : ''}
+                ${pasteLnCount > 0 ? `<tr><td class="border border-slate-300 p-2 pl-4 text-emerald-900">昼食 (ペースト)</td><td class="border border-slate-300 p-2 text-center">@¥665 × ${escapeHtml(pasteLnCount)}回</td><td class="border border-slate-300 p-2 text-right font-semibold">¥${formatNumber(pasteLnTotal)}</td></tr>` : ''}
+                ${pasteDnCount > 0 ? `<tr><td class="border border-slate-300 p-2 pl-4 text-emerald-900">夕食 (ペースト)</td><td class="border border-slate-300 p-2 text-center">@¥630 × ${escapeHtml(pasteDnCount)}回</td><td class="border border-slate-300 p-2 text-right font-semibold">¥${formatNumber(pasteDnTotal)}</td></tr>` : ''}
               ` : ''}
               ${ghDailyGoodsTotal > 0 
-                ? `<tr><td class="border border-slate-300 p-2 font-bold">日用品費 (月額)</td><td class="border border-slate-300 p-2 text-center">月利用15日以上で算定 (${useDays}日利用)</td><td class="border border-slate-300 p-2 text-right font-semibold">¥${formatNumber(ghDailyGoodsTotal)}</td></tr>` 
-                : (hospitalDays > 0 ? `<tr><td class="border border-slate-300 p-2 text-slate-400">日用品費 (月額)</td><td class="border border-slate-300 p-2 text-center text-slate-400 text-[11px]">入院等により15日未満のため加算なし (${useDays}日利用)</td><td class="border border-slate-300 p-2 text-right text-slate-400 font-mono">¥0</td></tr>` : '')}
+                ? `<tr><td class="border border-slate-300 p-2 font-bold">日用品費 (月額)</td><td class="border border-slate-300 p-2 text-center">月利用15日以上で算定 (${escapeHtml(useDays)}日利用)</td><td class="border border-slate-300 p-2 text-right font-semibold">¥${formatNumber(ghDailyGoodsTotal)}</td></tr>` 
+                : (hospitalDays > 0 ? `<tr><td class="border border-slate-300 p-2 text-slate-400">日用品費 (月額)</td><td class="border border-slate-300 p-2 text-center text-slate-400 text-[11px]">入院等により15日未満のため加算なし (${escapeHtml(useDays)}日利用)</td><td class="border border-slate-300 p-2 text-right text-slate-400 font-mono">¥0</td></tr>` : '')}
               ${diaperCost > 0 ? `<tr><td class="border border-slate-300 p-2 font-bold">オムツ代</td><td class="border border-slate-300 p-2 text-center">個別指定額</td><td class="border border-slate-300 p-2 text-right font-semibold">¥${formatNumber(diaperCost)}</td></tr>` : ''}
               ${ghHospitalTransportCost > 0 ? `<tr><td class="border border-slate-300 p-2 font-bold text-blue-900">通院介助代</td><td class="border border-slate-300 p-2 text-center">個別指定額</td><td class="border border-slate-300 p-2 text-right font-semibold text-blue-900">¥${formatNumber(ghHospitalTransportCost)}</td></tr>` : ''}
               <tr class="bg-amber-100 font-bold">
@@ -8485,11 +8485,11 @@
 
         modalContent.innerHTML = `
           <div class="bg-amber-50 p-3 rounded border border-amber-200 mb-3">
-            <p>対象者: <strong>${user ? user.name : '-'}</strong> (${fac.name})</p>
+            <p>対象者: <strong>${escapeHtml(user ? user.name : '-')}</strong> (${escapeHtml(fac.name)})</p>
             <p class="text-xs text-amber-800 font-bold mt-1">ショートステイ 自費算定内訳（滞在費・居室負担額・食費・個別自費・31日目介護費）</p>
-            <p class="text-[11px] text-amber-700 font-bold mt-0.5">適用区分: <span class="bg-amber-200 text-amber-900 px-1.5 py-0.5 rounded font-bold">${stageStr}</span></p>
+            <p class="text-[11px] text-amber-700 font-bold mt-0.5">適用区分: <span class="bg-amber-200 text-amber-900 px-1.5 py-0.5 rounded font-bold">${escapeHtml(stageStr)}</span></p>
             ${has31stDay ? `<p class="text-[11px] text-amber-950 font-bold mt-1 bg-amber-100 p-1.5 rounded border border-amber-300">⚠️ 連続31日目ルール適用: 通算連続31日目は全額自己負担日（介護保険外・補足給付対象外）となるため、介護報酬相当分（10割自費: ¥${formatNumber(day31CareFeeTotal)}）および食費・滞在費は事業所の通常自費基準額（満額）で自費算定されています（※31日目より長期減算-30u適用、32日目以降は保険給付再開・限度額再適用）。</p>` : ''}
-            ${useDays > 22 ? `<p class="text-[11px] text-emerald-800 font-bold mt-1 bg-emerald-100 p-1 rounded border border-emerald-300">💡 滞在費22日上限ルール適用: 利用${useDays}日中、23日目以降の滞在費は全額免除（¥0）となっています（※31日目全額自費分を除く）。</p>` : ''}
+            ${useDays > 22 ? `<p class="text-[11px] text-emerald-800 font-bold mt-1 bg-emerald-100 p-1 rounded border border-emerald-300">💡 滞在費22日上限ルール適用: 利用${escapeHtml(useDays)}日中、23日目以降の滞在費は全額免除（¥0）となっています（※31日目全額自費分を除く）。</p>` : ''}
           </div>
           <table class="w-full text-xs border-collapse border border-slate-300">
             <thead>
@@ -8503,44 +8503,44 @@
               ${day31CareFeeTotal > 0 ? `
               <tr class="bg-amber-100/70">
                 <td class="border border-slate-300 p-2 font-bold text-amber-950">📋 31日目介護サービス費（10割全額自費）</td>
-                <td class="border border-slate-300 p-2 text-center text-amber-900 font-semibold">@${day31CareFeeInfo.units}単位 × ¥10 × ${day31stSet.size}日（基本+体制加算-30u+処遇改善%）</td>
+                <td class="border border-slate-300 p-2 text-center text-amber-900 font-semibold">@${escapeHtml(day31CareFeeInfo.units)}単位 × ¥10 × ${escapeHtml(day31stSet.size)}日（基本+体制加算-30u+処遇改善%）</td>
                 <td class="border border-slate-300 p-2 text-right font-bold text-amber-950">¥${formatNumber(day31CareFeeTotal)}</td>
               </tr>
               ` : ''}
               <tr>
                 <td class="border border-slate-300 p-2 font-bold">個室（ト有）滞在費</td>
-                <td class="border border-slate-300 p-2 text-center">@¥${formatNumber(stayPtRate)} × ${billablePtStayDays}泊${privateToiletDays > billablePtStayDays ? ` <span class="text-emerald-700 font-bold">(${privateToiletDays - billablePtStayDays}泊上限免除)</span>` : ''}</td>
+                <td class="border border-slate-300 p-2 text-center">@¥${formatNumber(stayPtRate)} × ${escapeHtml(billablePtStayDays)}泊${privateToiletDays > billablePtStayDays ? ` <span class="text-emerald-700 font-bold">(${escapeHtml(privateToiletDays - billablePtStayDays)}泊上限免除)</span>` : ''}</td>
                 <td class="border border-slate-300 p-2 text-right font-semibold">¥${formatNumber(stayPtTotal)}</td>
               </tr>
               <tr>
                 <td class="border border-slate-300 p-2 font-bold">個室（ト無）滞在費</td>
-                <td class="border border-slate-300 p-2 text-center">@¥${formatNumber(stayPntRate)} × ${billablePntStayDays}泊${privateNoToiletDays > billablePntStayDays ? ` <span class="text-emerald-700 font-bold">(${privateNoToiletDays - billablePntStayDays}泊上限免除)</span>` : ''}</td>
+                <td class="border border-slate-300 p-2 text-center">@¥${formatNumber(stayPntRate)} × ${escapeHtml(billablePntStayDays)}泊${privateNoToiletDays > billablePntStayDays ? ` <span class="text-emerald-700 font-bold">(${escapeHtml(privateNoToiletDays - billablePntStayDays)}泊上限免除)</span>` : ''}</td>
                 <td class="border border-slate-300 p-2 text-right font-semibold">¥${formatNumber(stayPntTotal)}</td>
               </tr>
               <tr>
                 <td class="border border-slate-300 p-2 font-bold">多床室滞在費</td>
-                <td class="border border-slate-300 p-2 text-center">@¥${formatNumber(stayMultiRate)} × ${billableMStayDays}泊${multiDays > billableMStayDays ? ` <span class="text-emerald-700 font-bold">(${multiDays - billableMStayDays}泊上限免除)</span>` : ''}</td>
+                <td class="border border-slate-300 p-2 text-center">@¥${formatNumber(stayMultiRate)} × ${escapeHtml(billableMStayDays)}泊${multiDays > billableMStayDays ? ` <span class="text-emerald-700 font-bold">(${escapeHtml(multiDays - billableMStayDays)}泊上限免除)</span>` : ''}</td>
                 <td class="border border-slate-300 p-2 text-right font-semibold">¥${formatNumber(stayMultiTotal)}</td>
               </tr>
               <tr>
                 <td class="border border-slate-300 p-2 font-bold text-amber-950">個室負担額${limitStage !== 'none' ? '（限度額適用）' : ''}</td>
-                <td class="border border-slate-300 p-2 text-center text-amber-900">@¥${formatNumber(burdenPrivateRate)} × ${non31PrivateDays}泊${day31PrivateDays > 0 ? ` ＋ 31日目基準額 @¥1,231 × ${day31PrivateDays}泊` : ''}</td>
+                <td class="border border-slate-300 p-2 text-center text-amber-900">@¥${formatNumber(burdenPrivateRate)} × ${escapeHtml(non31PrivateDays)}泊${escapeHtml(day31PrivateDays > 0 ? ` ＋ 31日目基準額 @¥1,231 × ${day31PrivateDays}泊` : '')}</td>
                 <td class="border border-slate-300 p-2 text-right font-semibold text-amber-950">¥${formatNumber(burdenPrivateTotal)}</td>
               </tr>
               <tr>
                 <td class="border border-slate-300 p-2 font-bold text-amber-950">多床室負担額${limitStage !== 'none' ? '（限度額適用）' : ''}</td>
-                <td class="border border-slate-300 p-2 text-center text-amber-900">@¥${formatNumber(burdenMultiRate)} × ${non31MultiDays}泊${day31MultiDays > 0 ? ` ＋ 31日目基準額 @¥915 × ${day31MultiDays}泊` : ''}</td>
+                <td class="border border-slate-300 p-2 text-center text-amber-900">@¥${formatNumber(burdenMultiRate)} × ${escapeHtml(non31MultiDays)}泊${escapeHtml(day31MultiDays > 0 ? ` ＋ 31日目基準額 @¥915 × ${day31MultiDays}泊` : '')}</td>
                 <td class="border border-slate-300 p-2 text-right font-semibold text-amber-950">¥${formatNumber(burdenMultiTotal)}</td>
               </tr>
               <tr>
                 <td class="border border-slate-300 p-2 font-bold">食事代合計${limitStage !== 'none' ? '（基本食費）' : ''}</td>
-                <td class="border border-slate-300 p-2 text-center">朝:${bfCount}回 / 昼:${lnCount}回 / 夕:${dnCount}回</td>
+                <td class="border border-slate-300 p-2 text-center">朝:${escapeHtml(bfCount)}回 / 昼:${escapeHtml(lnCount)}回 / 夕:${escapeHtml(dnCount)}回</td>
                 <td class="border border-slate-300 p-2 text-right font-semibold">¥${formatNumber(mealSelfTotal)}</td>
               </tr>
               ${mealExcessTotal > 0 ? `
               <tr>
                 <td class="border border-slate-300 p-2 font-bold text-amber-900 bg-amber-50/50">🍚 食事負担超過額</td>
-                <td class="border border-slate-300 p-2 text-center text-amber-900">@¥${formatNumber(mealExcessRate)} × ${formExcessDays}日（限度超過＆3食提供）</td>
+                <td class="border border-slate-300 p-2 text-center text-amber-900">@¥${formatNumber(mealExcessRate)} × ${escapeHtml(formExcessDays)}日（限度超過＆3食提供）</td>
                 <td class="border border-slate-300 p-2 text-right font-bold text-amber-900">¥${formatNumber(mealExcessTotal)}</td>
               </tr>
               ` : ''}
@@ -8554,28 +8554,28 @@
               ${tvRentalTotal > 0 ? `
               <tr>
                 <td class="border border-slate-300 p-2 font-bold text-amber-900 bg-amber-50/50">📺 テレビ貸し出し</td>
-                <td class="border border-slate-300 p-2 text-center text-amber-900">@¥150 × ${tvRentalCount}回</td>
+                <td class="border border-slate-300 p-2 text-center text-amber-900">@¥150 × ${escapeHtml(tvRentalCount)}回</td>
                 <td class="border border-slate-300 p-2 text-right font-bold text-amber-900">¥${formatNumber(tvRentalTotal)}</td>
               </tr>
               ` : ''}
               ${applianceTotal > 0 ? `
               <tr>
                 <td class="border border-slate-300 p-2 font-bold text-amber-900 bg-amber-50/50">🔌 電化製品利用</td>
-                <td class="border border-slate-300 p-2 text-center text-amber-900">@¥150 × ${applianceCount}回</td>
+                <td class="border border-slate-300 p-2 text-center text-amber-900">@¥150 × ${escapeHtml(applianceCount)}回</td>
                 <td class="border border-slate-300 p-2 text-right font-bold text-amber-900">¥${formatNumber(applianceTotal)}</td>
               </tr>
               ` : ''}
               ${miraiBentoTotal > 0 ? `
               <tr>
                 <td class="border border-slate-300 p-2 font-bold text-emerald-900 bg-emerald-50/50">🍱 未来弁当</td>
-                <td class="border border-slate-300 p-2 text-center text-emerald-900">@¥698 × ${miraiBentoCount}個</td>
+                <td class="border border-slate-300 p-2 text-center text-emerald-900">@¥698 × ${escapeHtml(miraiBentoCount)}個</td>
                 <td class="border border-slate-300 p-2 text-right font-bold text-emerald-900">¥${formatNumber(miraiBentoTotal)}</td>
               </tr>
               ` : ''}
               ${trialTotal > 0 ? `
               <tr>
                 <td class="border border-slate-300 p-2 font-bold text-teal-900 bg-teal-50/50">🌱 体験利用</td>
-                <td class="border border-slate-300 p-2 text-center text-teal-900">@¥1,000 × ${trialCount}回（日）</td>
+                <td class="border border-slate-300 p-2 text-center text-teal-900">@¥1,000 × ${escapeHtml(trialCount)}回（日）</td>
                 <td class="border border-slate-300 p-2 text-right font-bold text-teal-900">¥${formatNumber(trialTotal)}</td>
               </tr>
               ` : ''}
@@ -8607,8 +8607,8 @@
 
         modalContent.innerHTML = `
           <div class="bg-amber-50 p-3 rounded border border-amber-200 mb-3">
-            <p>対象者: <strong>${user ? user.name : '-'}</strong> (${fac.name})</p>
-            <p class="text-xs text-amber-800 font-bold mt-1">デイサービス 自費請求内訳 (利用回数: ${useDays}回)</p>
+            <p>対象者: <strong>${escapeHtml(user ? user.name : '-')}</strong> (${escapeHtml(fac.name)})</p>
+            <p class="text-xs text-amber-800 font-bold mt-1">デイサービス 自費請求内訳 (利用回数: ${escapeHtml(useDays)}回)</p>
           </div>
           <table class="w-full text-xs border-collapse border border-slate-300">
             <thead>
@@ -8621,7 +8621,7 @@
             <tbody>
               <tr>
                 <td class="border border-slate-300 p-2 font-bold">昼食代（実食分）</td>
-                <td class="border border-slate-300 p-2 text-center">@¥${formatNumber(lnPrice)} × ${lnCount}回</td>
+                <td class="border border-slate-300 p-2 text-center">@¥${formatNumber(lnPrice)} × ${escapeHtml(lnCount)}回</td>
                 <td class="border border-slate-300 p-2 text-right font-semibold">¥${formatNumber(lnTotal)}</td>
               </tr>
               <tr class="bg-amber-100 font-bold">
@@ -8833,11 +8833,11 @@
             <div class="flex justify-between items-center">
               <div>
                 <span class="text-xs text-emerald-700 font-bold">対象利用者</span>
-                <p class="font-bold text-base text-slate-900">${user ? user.name : '-'} <span class="text-xs font-normal text-slate-600">(${fac.name})</span>${isExempt ? ' <span class="bg-amber-100 text-amber-900 border border-amber-300 text-[11px] px-2 py-0.5 rounded font-bold ml-2">🛡️ 減免対象（生保・災害等）</span>' : ''}</p>
+                <p class="font-bold text-base text-slate-900">${escapeHtml(user ? user.name : '-')} <span class="text-xs font-normal text-slate-600">(${escapeHtml(fac.name)})</span>${isExempt ? ' <span class="bg-amber-100 text-amber-900 border border-amber-300 text-[11px] px-2 py-0.5 rounded font-bold ml-2">🛡️ 減免対象（生保・災害等）</span>' : ''}</p>
               </div>
               <div class="text-right">
                 <span class="text-xs text-emerald-700 font-bold">要介護度・負担割合</span>
-                <p class="font-bold text-sm text-slate-900">${careInfo.levelName} (${ratioStr})</p>
+                <p class="font-bold text-sm text-slate-900">${escapeHtml(careInfo.levelName)} (${escapeHtml(ratioStr)})</p>
               </div>
             </div>
           </div>
@@ -8858,7 +8858,7 @@
                 <td class="border border-slate-300 p-2.5 text-slate-600 text-center">
                   ${isExempt 
                     ? `<span class="text-amber-800 font-bold">🛡️ 減免対象（生活保護受給者・災害免除等）</span><br><span class="text-[11px] text-slate-500">※自己負担0円（県・公費へ10割全額請求: ¥${formatNumber(totalInsuranceYen)}）</span>`
-                    : `算定単位: <strong>${formatNumber(totalUnits)}</strong> 単位<br>総額: ¥${formatNumber(totalInsuranceYen)} × 負担割合 <strong>${ratioStr}</strong>`}
+                    : `算定単位: <strong>${formatNumber(totalUnits)}</strong> 単位<br>総額: ¥${formatNumber(totalInsuranceYen)} × 負担割合 <strong>${escapeHtml(ratioStr)}</strong>`}
                 </td>
                 <td class="border border-slate-300 p-2.5 text-right font-mono font-bold text-blue-800 text-sm">
                   ${isExempt 
@@ -8891,12 +8891,12 @@
 
           <div class="bg-slate-50 p-3 rounded-lg border border-slate-200 text-xs space-y-1 text-slate-600">
             <div class="flex justify-between">
-              <span>${isExempt ? '国保連・県請求額 (減免適用: 10割全額請求):' : `（参考）国保連介護給付費請求額 (保険者給付分 ${(100 - ratioNum * 100).toFixed(0)}%):`}</span>
+              <span>${escapeHtml(isExempt ? '国保連・県請求額 (減免適用: 10割全額請求):' : `（参考）国保連介護給付費請求額 (保険者給付分 ${(100 - ratioNum * 100).toFixed(0)}%):`)}</span>
               <strong class="font-mono ${isExempt ? 'text-blue-800 font-bold' : 'text-slate-800'}">¥${formatNumber(effectiveBenefitAmt)}</strong>
             </div>
             <div class="flex justify-between text-[11px] text-slate-500 pt-1 border-t border-slate-200">
-              <span>※当月利用実績: ${useDays}日 (当月日数: ${daysInMonth}日)</span>
-              <span>地域区分単価: 1単位あたり ${unitRate}円</span>
+              <span>※当月利用実績: ${escapeHtml(useDays)}日 (当月日数: ${escapeHtml(daysInMonth)}日)</span>
+              <span>地域区分単価: 1単位あたり ${escapeHtml(unitRate)}円</span>
             </div>
           </div>
         `;
@@ -9155,8 +9155,8 @@
         const applicable = levels.filter(l => rates[l] !== undefined);
         if (baseRatesLabel) baseRatesLabel.textContent = selectedType;
         baseRatesTable.innerHTML = `
-          <tr class="bg-slate-100">${applicable.map(l => `<th class="border border-slate-300 p-1">${l}</th>`).join('')}</tr>
-          <tr>${applicable.map(l => `<td class="border border-slate-300 p-1 font-bold text-blue-700">${rates[l]}単位</td>`).join('')}</tr>
+          <tr class="bg-slate-100">${applicable.map(l => `<th class="border border-slate-300 p-1">${escapeHtml(l)}</th>`).join('')}</tr>
+          <tr>${applicable.map(l => `<td class="border border-slate-300 p-1 font-bold text-blue-700">${escapeHtml(rates[l])}単位</td>`).join('')}</tr>
         `;
       }
 
@@ -9267,15 +9267,15 @@
 
         card.innerHTML = `
           <div class="addition-card-left">
-            <input type="checkbox" class="addition-chk cursor-pointer w-4 h-4 text-blue-600 rounded" value="${add.id}" ${isChecked ? 'checked' : ''}>
+            <input type="checkbox" class="addition-chk cursor-pointer w-4 h-4 text-blue-600 rounded" value="${escapeHtml(add.id)}" ${isChecked ? 'checked' : ''}>
             <div class="flex flex-col">
-              <span class="font-bold text-xs text-slate-800">${add.name}</span>
+              <span class="font-bold text-xs text-slate-800">${escapeHtml(add.name)}</span>
               ${isKaigoOnly ? '<span class="text-[9px] bg-red-100 text-red-700 px-1 rounded font-bold w-fit mt-0.5">要介護専用</span>' : ''}
             </div>
           </div>
           <div class="addition-card-right">
-            <input type="number" step="${isPercent ? '0.1' : '1'}" class="addition-val-input form-control text-xs font-bold w-20 text-right p-1" data-id="${add.id}" value="${val}">
-            <span class="text-xs text-blue-600 font-bold w-4">${unitSuffix}</span>
+            <input type="number" step="${isPercent ? '0.1' : '1'}" class="addition-val-input form-control text-xs font-bold w-20 text-right p-1" data-id="${escapeHtml(add.id)}" value="${escapeHtml(val)}">
+            <span class="text-xs text-blue-600 font-bold w-4">${escapeHtml(unitSuffix)}</span>
           </div>
         `;
 
@@ -9694,13 +9694,13 @@
           tr.className = isMismatch ? 'bg-rose-50/80 font-semibold user-row' : 'user-row';
           const exemptLabel = isExempt ? ' <span class="text-amber-800 font-bold text-[10px] bg-amber-100 px-1 py-0.2 rounded border border-amber-300">[減免]</span>' : '';
           const daysText = (serviceType === '有料ホーム' || serviceType === 'グループホーム') 
-            ? `${useDays}日 <span class="text-[10px] text-slate-500">(契${contractDays})</span>` 
+            ? `${escapeHtml(useDays)}日 <span class="text-[10px] text-slate-500">(契${escapeHtml(contractDays)})</span>` 
             : `${useDays}日`;
 
           tr.innerHTML = `
-            <td class="border border-slate-700 p-1.5 text-center text-slate-600">${validUserIndex}</td>
-            <td class="border border-slate-700 p-1.5 text-left font-bold text-slate-900">${user.name}${exemptLabel}</td>
-            <td class="border border-slate-700 p-1.5 text-center text-slate-800">${user.careLevel} <span class="text-slate-500 text-[10px]">(${user.ratio})</span></td>
+            <td class="border border-slate-700 p-1.5 text-center text-slate-600">${escapeHtml(validUserIndex)}</td>
+            <td class="border border-slate-700 p-1.5 text-left font-bold text-slate-900">${escapeHtml(user.name)}${exemptLabel}</td>
+            <td class="border border-slate-700 p-1.5 text-center text-slate-800">${escapeHtml(user.careLevel)} <span class="text-slate-500 text-[10px]">(${escapeHtml(user.ratio)})</span></td>
             <td class="border border-slate-700 p-1.5 text-center text-slate-800">${daysText}</td>
             <td class="border border-slate-700 p-1.5 font-mono text-slate-900">${formatNumber(webUnits)} u</td>
             <td class="border border-slate-700 p-1.5 font-mono text-slate-900">¥${formatNumber(webInsuranceYen)}</td>
@@ -9731,14 +9731,14 @@
       if (tfoot) {
         tfoot.innerHTML = `
           <tr class="border-t-2 border-b-2 border-slate-900 bg-slate-100 font-bold text-slate-900">
-            <td class="border border-slate-700 p-1.5 text-center font-bold" colspan="4">【総合計】対象: ${validUserIndex}名</td>
+            <td class="border border-slate-700 p-1.5 text-center font-bold" colspan="4">【総合計】対象: ${escapeHtml(validUserIndex)}名</td>
             <td class="border border-slate-700 p-1.5 font-mono text-slate-950">${formatNumber(totalUnitsWeb)} u</td>
             <td class="border border-slate-700 p-1.5 font-mono text-slate-950">¥${formatNumber(totalInsuranceYenWeb)}</td>
             <td class="border border-slate-700 p-1.5 font-mono text-slate-950">¥${formatNumber(totalUserInsuranceWeb)}</td>
             <td class="border border-slate-700 p-1.5 font-mono text-slate-950">¥${formatNumber(totalSelfPayWeb)}</td>
             <td class="border border-slate-700 p-1.5 font-mono font-bold text-slate-950">¥${formatNumber(totalUserBillingWeb)}</td>
             <td class="border border-slate-700 p-1.5 font-mono font-bold text-blue-950 bg-blue-100/60">¥${formatNumber(totalGrandRevenueWeb)}</td>
-            <td class="border border-slate-700 p-1.5 text-center text-xs font-bold ${errCount === 0 ? 'text-emerald-800' : 'text-rose-700'}">${errCount === 0 ? '全件一致' : `${errCount}件差分`}</td>
+            <td class="border border-slate-700 p-1.5 text-center text-xs font-bold ${errCount === 0 ? 'text-emerald-800' : 'text-rose-700'}">${escapeHtml(errCount === 0 ? '全件一致' : `${errCount}件差分`)}</td>
           </tr>
         `;
       }
@@ -9838,7 +9838,7 @@
       if (list.length === 0) {
         tbody.innerHTML = `<tr><td colspan="8" class="text-center p-8 text-slate-400 font-bold bg-slate-50">
           <div class="text-2xl mb-2">📋</div>
-          <div>現在ログイン中の施設「<strong class="text-blue-700">${curFacName}</strong>」には利用者が登録されていません。</div>
+          <div>現在ログイン中の施設「<strong class="text-blue-700">${escapeHtml(curFacName)}</strong>」には利用者が登録されていません。</div>
           <div class="text-xs text-slate-500 mt-1">上の枠からCSV/Excelファイルを取り込むか、「➕ 新規登録」ボタンから利用者を登録してください。</div>
         </td></tr>`;
         return;
@@ -9850,10 +9850,10 @@
         const exemptTag = u.isExempt ? ' <span class="bg-blue-100 text-blue-900 border border-blue-300 text-[10px] px-1.5 py-0.5 rounded font-bold ml-1">🛡️減免(公費)</span>' : '';
         const noTransTag = (curFac.type === 'デイサービス' && u.noTransport) ? ' <span class="bg-purple-100 text-purple-800 border border-purple-300 text-[10px] px-1.5 py-0.5 rounded font-bold ml-1">🚗送迎なし</span>' : '';
         const oralTag = (curFac.type === 'デイサービス' && u.oralTrainingCount > 0)
-          ? ` <span class="bg-teal-100 text-teal-800 border border-teal-300 text-[10px] px-1.5 py-0.5 rounded font-bold ml-1">👄口腔(${u.oralTrainingCount}回)</span>`
+          ? ` <span class="bg-teal-100 text-teal-800 border border-teal-300 text-[10px] px-1.5 py-0.5 rounded font-bold ml-1">👄口腔(${escapeHtml(u.oralTrainingCount)}回)</span>`
           : '';
         const foodLimitTag = (curFac.type === 'ショートステイ')
-          ? ` <span class="bg-orange-100 text-orange-800 border border-orange-300 text-[10px] px-1.5 py-0.5 rounded font-bold ml-1">🍚${({stage1:'第1段階',stage2:'第2段階',stage3_1:'第3段階①',stage3_2:'第3段階②'})[u.foodLimitStage] || '第4段階'}</span>`
+          ? ` <span class="bg-orange-100 text-orange-800 border border-orange-300 text-[10px] px-1.5 py-0.5 rounded font-bold ml-1">🍚${escapeHtml(({stage1:'第1段階',stage2:'第2段階',stage3_1:'第3段階①',stage3_2:'第3段階②'})[u.foodLimitStage] || '第4段階')}</span>`
           : '';
         // 📜介護(件数) バッジはユーザー指示により非表示化
 
@@ -9864,7 +9864,7 @@
             schedTag = '<div class="flex gap-1 mt-1 flex-wrap">' + matched.map(s => {
               const isAm = s.period === 'AM';
               const cls = isAm ? 'bg-amber-100 text-amber-900 border-amber-300' : 'bg-indigo-100 text-indigo-900 border-indigo-300';
-              return `<span class="text-[10px] font-bold px-1 py-0.2 rounded border ${cls}">${s.label}</span>`;
+              return `<span class="text-[10px] font-bold px-1 py-0.2 rounded border ${escapeHtml(cls)}">${escapeHtml(s.label)}</span>`;
             }).join('') + '</div>';
           }
         }
@@ -9891,32 +9891,32 @@
           }
 
           validityHtml = `
-            <div class="cursor-pointer hover:bg-blue-50/60 p-1 rounded transition" onclick="openEditUserModal('${u.id}')" title="クリックして認定期間・履歴を編集">
-              <div class="font-mono text-xs font-bold text-slate-800 whitespace-nowrap">${effectiveStartDate || '〜'} 〜 ${effectiveEndDate || '継続'}${alertBadge}</div>
-              <div class="text-[10px] text-slate-500 whitespace-nowrap">${sDate} 〜 ${eDate}</div>
+            <div class="cursor-pointer hover:bg-blue-50/60 p-1 rounded transition" onclick="openEditUserModal('${jsArg(u.id)}')" title="クリックして認定期間・履歴を編集">
+              <div class="font-mono text-xs font-bold text-slate-800 whitespace-nowrap">${escapeHtml(effectiveStartDate || '〜')} 〜 ${escapeHtml(effectiveEndDate || '継続')}${alertBadge}</div>
+              <div class="text-[10px] text-slate-500 whitespace-nowrap">${escapeHtml(sDate)} 〜 ${escapeHtml(eDate)}</div>
             </div>
           `;
         } else {
-          validityHtml = `<span class="text-slate-400 text-xs italic cursor-pointer hover:text-blue-600 px-1 py-0.5 rounded hover:bg-slate-100 transition inline-block" onclick="openEditUserModal('${u.id}')" title="クリックして認定期間を設定">未登録 (継続)</span>`;
+          validityHtml = `<span class="text-slate-400 text-xs italic cursor-pointer hover:text-blue-600 px-1 py-0.5 rounded hover:bg-slate-100 transition inline-block" onclick="openEditUserModal('${jsArg(u.id)}')" title="クリックして認定期間を設定">未登録 (継続)</span>`;
         }
 
         const tr = document.createElement('tr');
         tr.id = 'userMasterRow_' + format10DigitId(u.id);
         tr.innerHTML = `
-          <td class="font-bold font-mono">${format10DigitId(u.id)}</td>
+          <td class="font-bold font-mono">${escapeHtml(format10DigitId(u.id))}</td>
           <td class="font-bold text-slate-900">
-            <div>${u.name}</div>
+            <div>${escapeHtml(u.name)}</div>
             ${u.kana ? `<div class="text-xs text-slate-500 font-normal">(${escapeHtml(u.kana)})</div>` : ''}
             ${schedTag}
           </td>
-          <td>${formatBirthToWareki(u.birth)}</td>
-          <td><span class="badge badge-warning font-bold">${eff.careLevel || u.careLevel || '要介護2'}</span>${pendingTag}${noTransTag}${oralTag}${foodLimitTag}</td>
+          <td>${escapeHtml(formatBirthToWareki(u.birth))}</td>
+          <td><span class="badge badge-warning font-bold">${escapeHtml(eff.careLevel || u.careLevel || '要介護2')}</span>${pendingTag}${noTransTag}${oralTag}${foodLimitTag}</td>
           <td class="text-left py-2 px-2.5">${validityHtml}</td>
-          <td><span class="font-bold text-slate-900">${eff.ratio || u.ratio || '1割'}</span>${exemptTag}</td>
-          <td><span class="text-xs bg-blue-50 text-blue-800 font-bold px-2 py-1 rounded border border-blue-200">${facName}</span></td>
+          <td><span class="font-bold text-slate-900">${escapeHtml(eff.ratio || u.ratio || '1割')}</span>${exemptTag}</td>
+          <td><span class="text-xs bg-blue-50 text-blue-800 font-bold px-2 py-1 rounded border border-blue-200">${escapeHtml(facName)}</span></td>
           <td>
-            <button class="btn btn-sm btn-secondary mr-1" onclick="openEditUserModal('${u.id}')">✏️ 編集</button>
-            <button class="btn btn-sm btn-danger" onclick="deleteUserMaster('${u.id}')">🗑️ 削除</button>
+            <button class="btn btn-sm btn-secondary mr-1" onclick="openEditUserModal('${jsArg(u.id)}')">✏️ 編集</button>
+            <button class="btn btn-sm btn-danger" onclick="deleteUserMaster('${jsArg(u.id)}')">🗑️ 削除</button>
           </td>
         `;
         tbody.appendChild(tr);
@@ -10111,7 +10111,7 @@
       if (parsed) {
         directEl.value = parsed.formattedWareki;
         if (convEl) {
-          convEl.innerHTML = `<span>🗓️ ${parsed.formattedWarekiKanji}</span> <span class="text-slate-400 font-mono">(${parsed.formattedSeireki})</span>`;
+          convEl.innerHTML = `<span>🗓️ ${escapeHtml(parsed.formattedWarekiKanji)}</span> <span class="text-slate-400 font-mono">(${escapeHtml(parsed.formattedSeireki)})</span>`;
         }
         if (ageEl) {
           ageEl.textContent = `満 ${parsed.age} 歳`;
@@ -10158,7 +10158,7 @@
         dEl.value = parsed.day;
 
         if (convEl) {
-          convEl.innerHTML = `<span>🗓️ ${parsed.formattedWarekiKanji}</span> <span class="text-slate-400 font-mono">(${parsed.formattedSeireki})</span>`;
+          convEl.innerHTML = `<span>🗓️ ${escapeHtml(parsed.formattedWarekiKanji)}</span> <span class="text-slate-400 font-mono">(${escapeHtml(parsed.formattedSeireki)})</span>`;
         }
         if (ageEl) {
           ageEl.textContent = `満 ${parsed.age} 歳`;
@@ -10256,7 +10256,7 @@
 
         let statusBadge = '<span class="badge bg-slate-100 text-slate-600 border border-slate-200">過去認定</span>';
         if (isCurrentActive) {
-          statusBadge = `<span class="badge bg-emerald-100 text-emerald-900 border border-emerald-300 font-bold">🟢 ${targetM}分 適用中</span>`;
+          statusBadge = `<span class="badge bg-emerald-100 text-emerald-900 border border-emerald-300 font-bold">🟢 ${escapeHtml(targetM)}分 適用中</span>`;
         } else if (item.startDate && item.startDate > `${targetM}-31`) {
           statusBadge = `<span class="badge bg-blue-100 text-blue-900 border border-blue-300 font-bold">📅 将来更新予約</span>`;
         }
@@ -10266,17 +10266,17 @@
           : (isCurrentActive ? 'bg-emerald-50/60 font-semibold' : (idx % 2 === 1 ? 'bg-slate-50/50' : 'bg-white'));
 
         return `
-          <tr class="${trClass} border-b border-slate-200 hover:bg-slate-100/70 transition">
+          <tr class="${escapeHtml(trClass)} border-b border-slate-200 hover:bg-slate-100/70 transition">
             <td class="p-2 font-mono text-[11px] whitespace-nowrap">
-              <div>${sFormatted}</div>
-              <div class="text-slate-400 text-[10px]">〜 ${eFormatted}</div>
+              <div>${escapeHtml(sFormatted)}</div>
+              <div class="text-slate-400 text-[10px]">〜 ${escapeHtml(eFormatted)}</div>
             </td>
-            <td class="p-2 whitespace-nowrap"><span class="badge badge-warning font-bold">${item.careLevel || '要介護2'}</span></td>
+            <td class="p-2 whitespace-nowrap"><span class="badge badge-warning font-bold">${escapeHtml(item.careLevel || '要介護2')}</span></td>
             <td class="p-2 text-slate-600 text-[11px] max-w-[120px] truncate" title="${escapeHtml(item.memo || '')}">${escapeHtml(item.memo || '-')}</td>
             <td class="p-2 whitespace-nowrap">${statusBadge}</td>
             <td class="p-2 text-center whitespace-nowrap">
-              <button type="button" onclick="editCareHistoryEntry('${item.id}')" class="btn btn-xs btn-secondary mr-1" title="この行を呼出して修正">✏️ 呼出</button>
-              <button type="button" onclick="deleteCareHistoryEntry('${item.id}')" class="btn btn-xs btn-danger" title="この履歴を削除">🗑️</button>
+              <button type="button" onclick="editCareHistoryEntry('${jsArg(item.id)}')" class="btn btn-xs btn-secondary mr-1" title="この行を呼出して修正">✏️ 呼出</button>
+              <button type="button" onclick="deleteCareHistoryEntry('${jsArg(item.id)}')" class="btn btn-xs btn-danger" title="この履歴を削除">🗑️</button>
             </td>
           </tr>
         `;
@@ -10534,7 +10534,7 @@
 
         let statusBadge = '<span class="badge bg-slate-100 text-slate-600 border border-slate-200">過去年度</span>';
         if (isCurrentActive) {
-          statusBadge = `<span class="badge bg-emerald-100 text-emerald-900 border border-emerald-300 font-bold">🟢 ${targetM}分 適用中</span>`;
+          statusBadge = `<span class="badge bg-emerald-100 text-emerald-900 border border-emerald-300 font-bold">🟢 ${escapeHtml(targetM)}分 適用中</span>`;
         } else if (item.startDate && item.startDate > `${targetM}-31`) {
           statusBadge = `<span class="badge bg-blue-100 text-blue-900 border border-blue-300 font-bold">📅 来期予約</span>`;
         }
@@ -10544,17 +10544,17 @@
           : (isCurrentActive ? 'bg-emerald-50/60 font-semibold' : (idx % 2 === 1 ? 'bg-slate-50/50' : 'bg-white'));
 
         return `
-          <tr class="${trClass} border-b border-slate-200 hover:bg-slate-100/70 transition">
+          <tr class="${escapeHtml(trClass)} border-b border-slate-200 hover:bg-slate-100/70 transition">
             <td class="p-2 font-mono text-[11px] whitespace-nowrap">
-              <div class="font-bold text-emerald-900">${nendoLabel}</div>
-              <div class="text-slate-500 text-[10px]">${sFormatted} 〜 ${eFormatted}</div>
+              <div class="font-bold text-emerald-900">${escapeHtml(nendoLabel)}</div>
+              <div class="text-slate-500 text-[10px]">${escapeHtml(sFormatted)} 〜 ${escapeHtml(eFormatted)}</div>
             </td>
-            <td class="p-2 whitespace-nowrap"><span class="badge bg-emerald-100 text-emerald-900 border border-emerald-300 font-bold">${item.ratio || '1割'}</span></td>
+            <td class="p-2 whitespace-nowrap"><span class="badge bg-emerald-100 text-emerald-900 border border-emerald-300 font-bold">${escapeHtml(item.ratio || '1割')}</span></td>
             <td class="p-2 text-slate-600 text-[11px] max-w-[120px] truncate" title="${escapeHtml(item.memo || '')}">${escapeHtml(item.memo || '-')}</td>
             <td class="p-2 whitespace-nowrap">${statusBadge}</td>
             <td class="p-2 text-center whitespace-nowrap">
-              <button type="button" onclick="editRatioHistoryEntry('${item.id}')" class="btn btn-xs btn-secondary mr-1" title="この行を呼出して修正">✏️ 呼出</button>
-              <button type="button" onclick="deleteRatioHistoryEntry('${item.id}')" class="btn btn-xs btn-danger" title="この履歴を削除">🗑️</button>
+              <button type="button" onclick="editRatioHistoryEntry('${jsArg(item.id)}')" class="btn btn-xs btn-secondary mr-1" title="この行を呼出して修正">✏️ 呼出</button>
+              <button type="button" onclick="deleteRatioHistoryEntry('${jsArg(item.id)}')" class="btn btn-xs btn-danger" title="この履歴を削除">🗑️</button>
             </td>
           </tr>
         `;
@@ -11444,7 +11444,7 @@
       });
 
       // 3. モーダルへのプレビュー反映
-      document.getElementById('userPreviewFileName').innerHTML = `📄 ${fileName || 'ファイル'} <span class="ml-2 text-xs px-2 py-0.5 rounded bg-blue-100 text-blue-800 font-bold border border-blue-200">取込先: ${curFacName}</span>`;
+      document.getElementById('userPreviewFileName').innerHTML = `📄 ${escapeHtml(fileName || 'ファイル')} <span class="ml-2 text-xs px-2 py-0.5 rounded bg-blue-100 text-blue-800 font-bold border border-blue-200">取込先: ${escapeHtml(curFacName)}</span>`;
       document.getElementById('userPreviewNewCount').textContent = newUsers.length;
       document.getElementById('userPreviewUpdateCount').textContent = updateUsers.length;
       document.getElementById('userPreviewNewBadge').textContent = `${newUsers.length} 名`;
@@ -11462,24 +11462,24 @@
             const tr = document.createElement('tr');
             tr.className = 'hover:bg-emerald-50/50 transition-colors bg-white';
             const cPeriodTag = (u.careStartDate || u.careEndDate)
-              ? `<div class="text-[10px] text-blue-700 font-bold mt-0.5">📅 ${u.careStartDate || '〜'} 〜 ${u.careEndDate || '継続'}</div>` 
+              ? `<div class="text-[10px] text-blue-700 font-bold mt-0.5">📅 ${escapeHtml(u.careStartDate || '〜')} 〜 ${escapeHtml(u.careEndDate || '継続')}</div>` 
               : '';
             const rPeriodTag = (u.ratioStartDate || u.ratioEndDate)
-              ? `<div class="text-[10px] text-emerald-700 font-bold mt-0.5">📅 ${u.ratioStartDate || '〜'} 〜 ${u.ratioEndDate || '継続'}</div>` 
+              ? `<div class="text-[10px] text-emerald-700 font-bold mt-0.5">📅 ${escapeHtml(u.ratioStartDate || '〜')} 〜 ${escapeHtml(u.ratioEndDate || '継続')}</div>` 
               : '';
 
             tr.innerHTML = `
-              <td class="p-2 font-bold text-slate-900">${u.name}</td>
-              <td class="p-2 font-mono text-slate-700">${format10DigitId(u.id)}</td>
+              <td class="p-2 font-bold text-slate-900">${escapeHtml(u.name)}</td>
+              <td class="p-2 font-mono text-slate-700">${escapeHtml(format10DigitId(u.id))}</td>
               <td class="p-2">
-                <span class="badge badge-warning font-bold">${u.careLevel || '要介護2'}</span>
+                <span class="badge badge-warning font-bold">${escapeHtml(u.careLevel || '要介護2')}</span>
                 ${cPeriodTag}
               </td>
               <td class="p-2">
-                <span class="font-bold text-slate-900">${u.ratio || '1割'}</span>
+                <span class="font-bold text-slate-900">${escapeHtml(u.ratio || '1割')}</span>
                 ${rPeriodTag}
               </td>
-              <td class="p-2 text-slate-600 text-[11px]">${AppState.facilities[u.facilityId]?.name || u.facilityId}</td>
+              <td class="p-2 text-slate-600 text-[11px]">${escapeHtml(AppState.facilities[u.facilityId]?.name || u.facilityId)}</td>
             `;
             newTbody.appendChild(tr);
           });
@@ -11498,27 +11498,27 @@
             tr.className = item.hasDiff ? 'bg-amber-50/70 hover:bg-amber-100/50 transition-colors' : 'hover:bg-slate-50 transition-colors bg-white';
 
             const cPeriodTag = (cand.careStartDate || cand.careEndDate)
-              ? `<div class="text-[10px] text-blue-700 font-bold mt-0.5">📅 期間: ${cand.careStartDate || '〜'} 〜 ${cand.careEndDate || '継続'}</div>`
+              ? `<div class="text-[10px] text-blue-700 font-bold mt-0.5">📅 期間: ${escapeHtml(cand.careStartDate || '〜')} 〜 ${escapeHtml(cand.careEndDate || '継続')}</div>`
               : '';
             const rPeriodTag = (cand.ratioStartDate || cand.ratioEndDate)
-              ? `<div class="text-[10px] text-emerald-700 font-bold mt-0.5">📅 期間: ${cand.ratioStartDate || '〜'} 〜 ${cand.ratioEndDate || '継続'}</div>`
+              ? `<div class="text-[10px] text-emerald-700 font-bold mt-0.5">📅 期間: ${escapeHtml(cand.ratioStartDate || '〜')} 〜 ${escapeHtml(cand.ratioEndDate || '継続')}</div>`
               : '';
 
             const careHtml = item.careChanged
-              ? `<span class="bg-amber-100 text-amber-900 font-bold px-1.5 py-0.5 rounded border border-amber-300 text-xs">${ex.careLevel} ➔ <strong class="text-amber-950">${cand.careLevel}</strong></span>${cPeriodTag}`
-              : `<span class="text-slate-700 font-medium">${ex.careLevel || '要介護2'}</span>${cPeriodTag}`;
+              ? `<span class="bg-amber-100 text-amber-900 font-bold px-1.5 py-0.5 rounded border border-amber-300 text-xs">${escapeHtml(ex.careLevel)} ➔ <strong class="text-amber-950">${escapeHtml(cand.careLevel)}</strong></span>${cPeriodTag}`
+              : `<span class="text-slate-700 font-medium">${escapeHtml(ex.careLevel || '要介護2')}</span>${cPeriodTag}`;
 
             const ratioHtml = item.ratioChanged
-              ? `<span class="bg-emerald-100 text-emerald-900 font-bold px-1.5 py-0.5 rounded border border-emerald-300 text-xs">${ex.ratio} ➔ <strong class="text-emerald-950">${cand.ratio}</strong></span>${rPeriodTag}`
-              : `<span class="text-slate-700 font-medium">${ex.ratio || '1割'}</span>${rPeriodTag}`;
+              ? `<span class="bg-emerald-100 text-emerald-900 font-bold px-1.5 py-0.5 rounded border border-emerald-300 text-xs">${escapeHtml(ex.ratio)} ➔ <strong class="text-emerald-950">${escapeHtml(cand.ratio)}</strong></span>${rPeriodTag}`
+              : `<span class="text-slate-700 font-medium">${escapeHtml(ex.ratio || '1割')}</span>${rPeriodTag}`;
 
             const statusBadge = item.hasDiff
               ? `<span class="badge badge-warning text-[10px]">⚠️ 内容変更あり</span>`
               : `<span class="badge badge-secondary text-[10px]">情報一致</span>`;
 
             tr.innerHTML = `
-              <td class="p-2 font-bold text-slate-900">${ex.name}</td>
-              <td class="p-2 font-mono text-slate-600">${format10DigitId(ex.id)}</td>
+              <td class="p-2 font-bold text-slate-900">${escapeHtml(ex.name)}</td>
+              <td class="p-2 font-mono text-slate-600">${escapeHtml(format10DigitId(ex.id))}</td>
               <td class="p-2">${careHtml}</td>
               <td class="p-2">${ratioHtml}</td>
               <td class="p-2">${statusBadge}</td>
@@ -11761,7 +11761,7 @@
         const timeStr = `${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}`;
         if (badgeEl) {
           badgeEl.innerHTML = ok
-            ? `✅ <span class="text-emerald-700 font-bold">保存・クラウド同期完了</span> <span class="text-slate-400 text-xs">(${timeStr})</span>`
+            ? `✅ <span class="text-emerald-700 font-bold">保存・クラウド同期完了</span> <span class="text-slate-400 text-xs">(${escapeHtml(timeStr)})</span>`
             : '⚠️ <span class="text-rose-700 font-bold">未送信（この端末に控えあり）</span>';
         }
         setTimeout(() => {
@@ -11838,7 +11838,7 @@
         }
         if (badgeEl) {
           badgeEl.innerHTML = ok
-            ? `✅ <span class="text-emerald-700 font-bold">保存・クラウド同期完了</span> <span class="text-slate-400 text-xs">(${timeStr})</span>`
+            ? `✅ <span class="text-emerald-700 font-bold">保存・クラウド同期完了</span> <span class="text-slate-400 text-xs">(${escapeHtml(timeStr)})</span>`
             : '⚠️ <span class="text-rose-700 font-bold">未送信（この端末に控えあり）</span>';
         }
         if (typeof callback === 'function') callback(ok);
@@ -12314,9 +12314,9 @@
         const card = document.createElement('div');
         card.className = `p-3 rounded-xl border ${isCurrent ? 'bg-blue-50 border-blue-400 ring-2 ring-blue-200' : 'bg-slate-50 border-slate-200'}`;
         card.innerHTML = `
-          <div class="text-[11px] font-bold text-slate-700 truncate" title="${fac.name}">${fac.name}</div>
-          <div class="text-base font-extrabold text-slate-900 mt-1">${fUsers.length} <span class="text-xs font-normal text-slate-500">名</span></div>
-          <div class="text-[10px] text-slate-500 mt-0.5">登録実績: <strong class="text-emerald-700">${recordCount}</strong> 件</div>
+          <div class="text-[11px] font-bold text-slate-700 truncate" title="${escapeHtml(fac.name)}">${escapeHtml(fac.name)}</div>
+          <div class="text-base font-extrabold text-slate-900 mt-1">${escapeHtml(fUsers.length)} <span class="text-xs font-normal text-slate-500">名</span></div>
+          <div class="text-[10px] text-slate-500 mt-0.5">登録実績: <strong class="text-emerald-700">${escapeHtml(recordCount)}</strong> 件</div>
           ${isCurrent ? '<div class="text-[10px] text-blue-700 font-bold mt-1">● ログイン中</div>' : ''}
         `;
         container.appendChild(card);
@@ -12364,20 +12364,20 @@
           }
         });
         const recText = userRecMonths.length > 0
-          ? `<span class="text-emerald-700 font-bold">${userRecMonths.join(', ')} (${userRecMonths.length}ヶ月分)</span>`
+          ? `<span class="text-emerald-700 font-bold">${escapeHtml(userRecMonths.join(', '))} (${escapeHtml(userRecMonths.length)}ヶ月分)</span>`
           : '<span class="text-slate-400">実績なし</span>';
 
         const tr = document.createElement('tr');
         tr.className = 'hover:bg-slate-50 transition-colors';
         tr.innerHTML = `
-          <td class="p-2 font-mono text-slate-700">${format10DigitId(u.id)}</td>
-          <td class="p-2 font-bold text-slate-900">${u.name}</td>
-          <td class="p-2"><span class="badge badge-warning text-[10px]">${u.careLevel || '要介護2'}</span></td>
-          <td class="p-2 font-bold text-blue-800">${u.ratio || '1割'}</td>
-          <td class="p-2"><span class="text-xs font-bold px-2 py-0.5 rounded bg-blue-50 text-blue-800 border border-blue-200">${facName}</span></td>
+          <td class="p-2 font-mono text-slate-700">${escapeHtml(format10DigitId(u.id))}</td>
+          <td class="p-2 font-bold text-slate-900">${escapeHtml(u.name)}</td>
+          <td class="p-2"><span class="badge badge-warning text-[10px]">${escapeHtml(u.careLevel || '要介護2')}</span></td>
+          <td class="p-2 font-bold text-blue-800">${escapeHtml(u.ratio || '1割')}</td>
+          <td class="p-2"><span class="text-xs font-bold px-2 py-0.5 rounded bg-blue-50 text-blue-800 border border-blue-200">${escapeHtml(facName)}</span></td>
           <td class="p-2 text-[11px]">${recText}</td>
           <td class="p-2">
-            <select class="text-xs p-1 border rounded font-bold" onchange="changeUserFacilityDirectly('${u.id}', this.value, '${uFacId}')">
+            <select class="text-xs p-1 border rounded font-bold" onchange="changeUserFacilityDirectly('${jsArg(u.id)}', this.value, '${jsArg(uFacId)}')">
               <option value="fac_kusunoki" ${uFacId === 'fac_kusunoki' ? 'selected' : ''}>有料老人ホームくすの木</option>
               <option value="fac_sakura" ${uFacId === 'fac_sakura' ? 'selected' : ''}>グループホーム桜</option>
               <option value="fac_mirai_nakaoka" ${uFacId === 'fac_mirai_nakaoka' ? 'selected' : ''}>デイサービス未来中岡</option>
@@ -12601,7 +12601,7 @@
         tr.className = 'hover:bg-slate-50 transition border-b border-slate-100';
         tr.innerHTML = `
           <td class="font-mono text-xs whitespace-nowrap text-slate-600 font-medium py-2 px-3">${escapeHtml(l.displayTime)}</td>
-          <td class="whitespace-nowrap py-2 px-3"><span class="px-2 py-0.5 rounded text-xs font-bold border ${badgeClass}">${escapeHtml(l.actionLabel)}</span></td>
+          <td class="whitespace-nowrap py-2 px-3"><span class="px-2 py-0.5 rounded text-xs font-bold border ${escapeHtml(badgeClass)}">${escapeHtml(l.actionLabel)}</span></td>
           <td class="text-xs py-2 px-3">
             <div class="font-bold text-slate-900">${escapeHtml(l.targetName || '-')}</div>
             <div class="text-[10px] text-slate-500">${escapeHtml(l.facilityName || '')}</div>
@@ -12656,7 +12656,7 @@
     // フリガナ正規化・姓名辞書・自動推測・五十音順ソートエンジン
     // ==========================================
     function escapeHtml(str) {
-      if (!str) return '';
+      if (str === null || str === undefined || str === false) return ''; // 0 はそのまま出す
       return String(str)
         .replace(/&/g, '&amp;')
         .replace(/</g, '&lt;')
@@ -12665,14 +12665,9 @@
         .replace(/'/g, '&#039;');
     }
 
-    function escapeHtml(str) {
-      if (!str) return '';
-      return String(str)
-        .replace(/&/g, '&amp;')
-        .replace(/</g, '&lt;')
-        .replace(/>/g, '&gt;')
-        .replace(/"/g, '&quot;')
-        .replace(/'/g, '&#039;');
+    // onclick="f('…')" の中に入れる値用（HTMLだけでなくJavaScriptの文字としても無害にする）
+    function jsArg(v) {
+      return escapeHtml(String(v ?? '').replace(/\\/g, '\\\\').replace(/'/g, "\\'").replace(/[\r\n\u2028\u2029]/g, ' '));
     }
 
     function normalizeToKatakana(str) {
@@ -14017,7 +14012,7 @@
         container.innerHTML = `
           <div class="bg-slate-50 border border-dashed border-slate-300 rounded-xl p-6 text-center">
             <div class="text-3xl mb-2">📊</div>
-            <h4 class="text-sm font-bold text-slate-700">【${currentFac.name || '施設'} / ${targetM}】介護ソフト実績データはまだ取り込まれていません</h4>
+            <h4 class="text-sm font-bold text-slate-700">【${escapeHtml(currentFac.name || '施設')} / ${escapeHtml(targetM)}】介護ソフト実績データはまだ取り込まれていません</h4>
             <p class="text-xs text-slate-500 mt-1">上の枠に介護ソフトからダウンロードした実績ファイル（CSV / Excel）をドラッグ＆ドロップすると、ここにプレビューが表示され照合ダッシュボードに反映されます。</p>
             <div class="mt-4 flex justify-center gap-3">
               <button class="btn btn-secondary text-xs font-bold" onclick="downloadSampleImportCsv()">📥 サンプルCSVをダウンロードしてお手本にする</button>
@@ -14031,12 +14026,12 @@
       list.forEach(item => {
         rowsHtml += `
           <tr class="hover:bg-slate-50">
-            <td class="p-2.5 font-mono text-slate-600">${item.id}</td>
-            <td class="p-2.5 font-bold text-slate-900">${item.name}</td>
-            <td class="p-2.5 text-slate-600">${item.careLevel || '-'}</td>
-            <td class="p-2.5 text-right font-bold text-blue-700 font-mono">${item.units.toLocaleString()} 単位</td>
-            <td class="p-2.5 text-right font-bold text-emerald-700 font-mono">¥${item.selfPay.toLocaleString()}</td>
-            <td class="p-2.5 text-right font-mono text-slate-700">${item.useDays} 日</td>
+            <td class="p-2.5 font-mono text-slate-600">${escapeHtml(item.id)}</td>
+            <td class="p-2.5 font-bold text-slate-900">${escapeHtml(item.name)}</td>
+            <td class="p-2.5 text-slate-600">${escapeHtml(item.careLevel || '-')}</td>
+            <td class="p-2.5 text-right font-bold text-blue-700 font-mono">${formatNumber(item.units)} 単位</td>
+            <td class="p-2.5 text-right font-bold text-emerald-700 font-mono">¥${formatNumber(item.selfPay)}</td>
+            <td class="p-2.5 text-right font-mono text-slate-700">${escapeHtml(item.useDays)} 日</td>
             <td class="p-2.5 text-center">
               <span class="badge badge-success px-2 py-0.5 text-xs bg-emerald-100 text-emerald-800 rounded font-bold">取込済</span>
             </td>
@@ -14050,11 +14045,11 @@
             <div>
               <div class="flex items-center gap-2">
                 <span class="text-lg font-bold text-blue-900">📊 現在取り込み済みの介護ソフト実績</span>
-                <span class="badge bg-blue-600 text-white text-xs px-2 py-0.5 rounded font-bold">${importedUserCount}名 取込済</span>
+                <span class="badge bg-blue-600 text-white text-xs px-2 py-0.5 rounded font-bold">${escapeHtml(importedUserCount)}名 取込済</span>
               </div>
               <p class="text-xs text-blue-800 mt-1 flex items-center gap-2 flex-wrap">
-                <span>対象施設: <strong>${currentFac.name || ''}</strong> / 対象月: <strong>${targetM}</strong></span>
-                ${lastFileName ? `<span class="bg-white/80 px-2 py-0.5 rounded border border-blue-200">ファイル: <strong>${lastFileName}</strong></span>` : ''}
+                <span>対象施設: <strong>${escapeHtml(currentFac.name || '')}</strong> / 対象月: <strong>${escapeHtml(targetM)}</strong></span>
+                ${lastFileName ? `<span class="bg-white/80 px-2 py-0.5 rounded border border-blue-200">ファイル: <strong>${escapeHtml(lastFileName)}</strong></span>` : ''}
                 ${lastFileName.toLowerCase().endsWith('.xlsx') || lastFileName.toLowerCase().endsWith('.xls')
                   ? '<span class="badge bg-emerald-100 text-emerald-800 text-xs px-2 py-0.5 rounded font-bold border border-emerald-300">📊 請求明細Excel (単位＋自費 完全照合)</span>'
                   : '<span class="badge bg-blue-100 text-blue-800 text-xs px-2 py-0.5 rounded font-bold border border-blue-300">📄 国保連CSV (給付単位 照合)</span>'
@@ -14074,15 +14069,15 @@
           <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
             <div class="bg-white border border-slate-200 rounded-lg p-3">
               <p class="text-xs text-slate-500">取込利用者数</p>
-              <p class="text-lg font-black text-slate-900">${importedUserCount} <span class="text-xs font-normal">名</span></p>
+              <p class="text-lg font-black text-slate-900">${escapeHtml(importedUserCount)} <span class="text-xs font-normal">名</span></p>
             </div>
             <div class="bg-white border border-slate-200 rounded-lg p-3">
               <p class="text-xs text-slate-500">介護ソフト請求単位数 合計</p>
-              <p class="text-lg font-black text-blue-700 font-mono">${totalUnitsSoft.toLocaleString()} <span class="text-xs font-normal">単位</span></p>
+              <p class="text-lg font-black text-blue-700 font-mono">${formatNumber(totalUnitsSoft)} <span class="text-xs font-normal">単位</span></p>
             </div>
             <div class="bg-white border border-slate-200 rounded-lg p-3">
               <p class="text-xs text-slate-500">介護ソフト自費負担額 合計</p>
-              <p class="text-lg font-black text-emerald-700 font-mono">¥${totalSelfPaySoft.toLocaleString()}</p>
+              <p class="text-lg font-black text-emerald-700 font-mono">¥${formatNumber(totalSelfPaySoft)}</p>
             </div>
           </div>
 
@@ -14134,11 +14129,11 @@
           const tr = document.createElement('tr');
           tr.className = 'hover:bg-slate-50';
           tr.innerHTML = `
-            <td class="p-2 font-mono text-slate-600">${d.id}</td>
-            <td class="p-2 font-bold text-slate-800">${d.name}</td>
-            <td class="p-2 text-right font-mono font-bold text-blue-700">${(d.units || 0).toLocaleString()} 単位</td>
-            <td class="p-2 text-right font-mono font-bold text-emerald-700">¥${(d.selfPay || 0).toLocaleString()}</td>
-            <td class="p-2 text-right font-mono text-slate-700">${d.days || 0} 日</td>
+            <td class="p-2 font-mono text-slate-600">${escapeHtml(d.id)}</td>
+            <td class="p-2 font-bold text-slate-800">${escapeHtml(d.name)}</td>
+            <td class="p-2 text-right font-mono font-bold text-blue-700">${formatNumber(d.units)} 単位</td>
+            <td class="p-2 text-right font-mono font-bold text-emerald-700">¥${formatNumber(d.selfPay)}</td>
+            <td class="p-2 text-right font-mono text-slate-700">${escapeHtml(d.days || 0)} 日</td>
             <td class="p-2 text-center">
               <span class="badge bg-emerald-100 text-emerald-800 text-[10px] px-1.5 py-0.5 rounded font-bold">突合完了</span>
             </td>
@@ -14195,21 +14190,21 @@
           let optionsHtml = '<option value="">-- 紐付ける利用者を選択 --</option>';
           usersInFac.forEach(u => {
             const isAssigned = (format10DigitId(u.id) === rec.id);
-            optionsHtml += `<option value="${u.id}" ${isAssigned ? 'selected' : ''}>${u.name} (現在のID: ${u.id} / ${u.careLevel})</option>`;
+            optionsHtml += `<option value="${escapeHtml(u.id)}" ${isAssigned ? 'selected' : ''}>${escapeHtml(u.name)} (現在のID: ${escapeHtml(u.id)} / ${escapeHtml(u.careLevel)})</option>`;
           });
 
           tr.innerHTML = `
-            <td class="p-2.5 font-mono font-bold text-blue-900">${rec.id}</td>
-            <td class="p-2.5 text-right font-mono font-bold text-blue-700">${(rec.units || 0).toLocaleString()} 単位</td>
-            <td class="p-2.5 text-right font-mono font-bold text-emerald-700">¥${(rec.selfPay || 0).toLocaleString()}</td>
-            <td class="p-2.5 text-right font-mono text-slate-700">${rec.useDays || 0} 日</td>
+            <td class="p-2.5 font-mono font-bold text-blue-900">${escapeHtml(rec.id)}</td>
+            <td class="p-2.5 text-right font-mono font-bold text-blue-700">${formatNumber(rec.units)} 単位</td>
+            <td class="p-2.5 text-right font-mono font-bold text-emerald-700">¥${formatNumber(rec.selfPay)}</td>
+            <td class="p-2.5 text-right font-mono text-slate-700">${escapeHtml(rec.useDays || 0)} 日</td>
             <td class="p-2.5">
-              <select id="mappingSelect_${rec.id}" class="form-control text-xs w-full font-bold">
+              <select id="mappingSelect_${escapeHtml(rec.id)}" class="form-control text-xs w-full font-bold">
                 ${optionsHtml}
               </select>
             </td>
             <td class="p-2.5 text-center">
-              <button type="button" class="btn btn-primary text-xs font-bold px-3 py-1 bg-blue-600 hover:bg-blue-700 text-white rounded shadow-sm" onclick="executeAssignMapping('${rec.id}', ${idx})">
+              <button type="button" class="btn btn-primary text-xs font-bold px-3 py-1 bg-blue-600 hover:bg-blue-700 text-white rounded shadow-sm" onclick="executeAssignMapping('${jsArg(rec.id)}', ${jsArg(idx)})">
                 🔗 紐付ける
               </button>
             </td>
@@ -14291,11 +14286,11 @@
       if (rowEl) {
         rowEl.className = 'bg-emerald-50';
         rowEl.innerHTML = `
-          <td class="p-2.5 font-mono font-bold text-emerald-800">${formattedNewId}</td>
-          <td class="p-2.5 text-right font-mono font-bold text-blue-700">${(rec.units || 0).toLocaleString()} 単位</td>
-          <td class="p-2.5 text-right font-mono font-bold text-emerald-700">¥${(rec.selfPay || 0).toLocaleString()}</td>
-          <td class="p-2.5 text-right font-mono text-slate-700">${rec.useDays || 0} 日</td>
-          <td class="p-2.5 font-bold text-emerald-900">${targetUser.name}（紐付け完了）</td>
+          <td class="p-2.5 font-mono font-bold text-emerald-800">${escapeHtml(formattedNewId)}</td>
+          <td class="p-2.5 text-right font-mono font-bold text-blue-700">${formatNumber(rec.units)} 単位</td>
+          <td class="p-2.5 text-right font-mono font-bold text-emerald-700">¥${formatNumber(rec.selfPay)}</td>
+          <td class="p-2.5 text-right font-mono text-slate-700">${escapeHtml(rec.useDays || 0)} 日</td>
+          <td class="p-2.5 font-bold text-emerald-900">${escapeHtml(targetUser.name)}（紐付け完了）</td>
           <td class="p-2.5 text-center">
             <span class="badge bg-emerald-600 text-white text-xs px-2 py-1 rounded font-bold">突合済</span>
           </td>
@@ -14327,7 +14322,7 @@
 
       const msgEl = document.getElementById('importErrorModalMessage');
       if (msgEl) {
-        msgEl.innerHTML = `ファイル「<strong>${fileName}</strong>」を読み込みましたが、利用者（被保険者番号・氏名）または単位数・金額列を特定できませんでした。<br>（読み取った行数: ${rows ? rows.length : 0} 行）`;
+        msgEl.innerHTML = `ファイル「<strong>${escapeHtml(fileName)}</strong>」を読み込みましたが、利用者（被保険者番号・氏名）または単位数・金額列を特定できませんでした。<br>（読み取った行数: ${escapeHtml(rows ? rows.length : 0)} 行）`;
       }
       modal.classList.remove('hidden');
     }
@@ -14730,28 +14725,28 @@
         tr.className = 'hover:bg-slate-50 transition-colors bg-white';
         const dDate = u.dischargedAt ? formatDateWithWareki(u.dischargedAt) : '未指定';
         tr.innerHTML = `
-          <td class="p-2.5 font-mono font-bold text-slate-600">${format10DigitId(u.id)}</td>
+          <td class="p-2.5 font-mono font-bold text-slate-600">${escapeHtml(format10DigitId(u.id))}</td>
           <td class="p-2.5 font-bold text-slate-900">
-            <div>${u.name}</div>
+            <div>${escapeHtml(u.name)}</div>
             ${u.kana ? `<div class="text-[10px] text-slate-400 font-normal">(${escapeHtml(u.kana)})</div>` : ''}
           </td>
-          <td class="p-2.5 text-slate-600">${formatBirthToWareki(u.birth)}</td>
-          <td class="p-2.5"><span class="badge badge-warning text-xs font-bold">${u.careLevel || '要介護2'}</span></td>
+          <td class="p-2.5 text-slate-600">${escapeHtml(formatBirthToWareki(u.birth))}</td>
+          <td class="p-2.5"><span class="badge badge-warning text-xs font-bold">${escapeHtml(u.careLevel || '要介護2')}</span></td>
           <td class="p-2.5 font-bold text-rose-700 whitespace-nowrap">
-            <div>🚪 ${u.dischargedAt || '未指定'}</div>
-            <div class="text-[10px] text-slate-400 font-normal">${dDate}</div>
+            <div>🚪 ${escapeHtml(u.dischargedAt || '未指定')}</div>
+            <div class="text-[10px] text-slate-400 font-normal">${escapeHtml(dDate)}</div>
           </td>
           <td class="p-2.5 text-slate-600 max-w-[180px] truncate" title="${escapeHtml(u.dischargeReason || '利用終了')}">
             <span class="px-1.5 py-0.5 rounded bg-slate-100 text-slate-700 border border-slate-200 text-[11px] font-medium">${escapeHtml(u.dischargeReason || '利用終了')}</span>
           </td>
           <td class="p-2.5 text-center whitespace-nowrap">
-            <button type="button" class="btn btn-xs btn-primary bg-emerald-600 hover:bg-emerald-700 text-white font-bold mr-1.5 shadow-sm" onclick="restoreDischargedUser('${u.id}')" title="この利用者を通常のマスタ一覧へ復帰させます">
+            <button type="button" class="btn btn-xs btn-primary bg-emerald-600 hover:bg-emerald-700 text-white font-bold mr-1.5 shadow-sm" onclick="restoreDischargedUser('${jsArg(u.id)}')" title="この利用者を通常のマスタ一覧へ復帰させます">
               <span>↩️ 利用再開</span>
             </button>
-            <button type="button" class="btn btn-xs btn-secondary text-slate-700 font-bold mr-1.5" onclick="openEditUserModal('${u.id}'); closeDischargedUserBoxModal();" title="詳細情報や過去の履歴を確認・編集">
+            <button type="button" class="btn btn-xs btn-secondary text-slate-700 font-bold mr-1.5" onclick="openEditUserModal('${jsArg(u.id)}'); closeDischargedUserBoxModal();" title="詳細情報や過去の履歴を確認・編集">
               <span>✏️ 詳細</span>
             </button>
-            <button type="button" class="btn btn-xs btn-danger bg-rose-600 hover:bg-rose-700 text-white font-bold" onclick="permanentlyDeleteUserFromBox('${u.id}')" title="誤登録等の場合にマスタから完全削除します">
+            <button type="button" class="btn btn-xs btn-danger bg-rose-600 hover:bg-rose-700 text-white font-bold" onclick="permanentlyDeleteUserFromBox('${jsArg(u.id)}')" title="誤登録等の場合にマスタから完全削除します">
               <span>🗑️ 完全削除</span>
             </button>
           </td>
