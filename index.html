@@ -844,7 +844,7 @@
             <span>メニュー</span>
           </button>
           <div>
-            <h1 id="pageTitle">照合ダッシュボード</h1><span class="text-[10px] text-slate-400">v2026.12.15-3</span>
+            <h1 id="pageTitle">照合ダッシュボード</h1><span class="text-[10px] text-slate-400">v2026.12.15-4</span>
             <p id="pageSubTitle" class="subtitle">介護ソフトデータと現場入力実績の1円・1単位差分判定</p>
           </div>
         </div>
@@ -5444,7 +5444,7 @@
       return raw;
     }
 
-    let isLoggingIn = false; // ボタンには onclick と addEventListener の両方が付いているため、二重送信を防ぐ
+    let isLoggingIn = false; // 続けて押したときの二重送信を防ぐ
 
     async function handleFacilityLogin() {
       if (isLoggingIn) return;
@@ -5458,6 +5458,15 @@
       };
       if (!passInput.value.trim()) {
         showError('合言葉を入力してください');
+        return;
+      }
+
+      // 入力の途中で期限が切れたあと、別の施設で入るときは、前の施設の画面を残さない
+      if (window._recordFormIsDirty && AppState.currentFacilityId !== facId && persistOutbox()) {
+        if (!confirm('前の施設で入力中だった実績が、保存されずに残っています。\n破棄して、別の施設でログインしますか？')) return;
+        saveStateToLocalStorage();
+        sessionStorage.setItem(LOGIN_NOTICE_KEY, '画面を切り替えました。もう一度、施設と合言葉を入れてください');
+        location.reload();
         return;
       }
 
@@ -5523,7 +5532,10 @@
         location.reload();
         return;
       }
-      showLoginScreen(); // 入力の途中なら、読み直さずに残す
+      // 入力の途中なら、読み直さずに残す。開いていた画面は、次に入る人に見えないように閉じる
+      document.querySelectorAll('.modal').forEach(m => m.classList.add('hidden'));
+      ['auditFacilitySummaryCards', 'auditUserTableBody', 'operationLogTableBody'].forEach(id => { document.getElementById(id).innerHTML = ''; });
+      showLoginScreen();
       showLoginNotice(notice);
     }
 
@@ -5652,13 +5664,6 @@
       const loginForm = document.getElementById('loginForm');
       if (loginForm) {
         loginForm.addEventListener('submit', (e) => {
-          e.preventDefault();
-          handleFacilityLogin();
-        });
-      }
-      const loginSubmitBtn = document.getElementById('loginSubmitBtn');
-      if (loginSubmitBtn) {
-        loginSubmitBtn.addEventListener('click', (e) => {
           e.preventDefault();
           handleFacilityLogin();
         });
